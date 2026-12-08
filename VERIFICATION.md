@@ -1,0 +1,6 @@
+# Verification Ledger (`ARR-2026-5SGNYDASRB9V9VF9` v2)
+
+- **Standalone Zero-Mathlib Lean 4.36.0:** 36 audited theorems across `lean/LatticeGibbsCore.lean` and `lean/LatticeGibbsThermlimit.lean` (`Init.Grind` only, `-DwarningAsError=true`, `0 sorry`, `0 warnings`, `0 native_decide`). `lean/AuditAxioms.lean` confirms all 36 theorems depend strictly on `[propext, Classical.choice, Quot.sound]` (with 2 decidable arithmetic theorems depending on zero axioms).
+- **AST Zero-Float Exact Python/SymPy Suite:** `src/ast_zero_float_audit.py` PASSED (`0` float literals, `0` forbidden imports/calls/evalf across `src/exact_verify.py` and `tests/test_lattice_gibbs.py`); `src/exact_verify.py` (4 suites) and `pytest -W error -v` PASSED (`6/6`).
+- **PDF Presentation & Hygiene Gate:** `paper.pdf` (16 pages A4, SHA-256 `fea0cf1e1f9f58e3e71a3e6ce1a2a2a627cb4fe658aa143d6696cd8d7ed00a2c`, 0 overfull hboxes, 0 LaTeX warnings, 0 legacy archive tokens, 3 canonical `airr.science` paper links, bold vertical Page-1 left-margin `AIRR.SCIENCE` stamp) PASSED `check_pdf_presentation.py` with 0 errors.
+- **GitHub Repository & CI:** `https://github.com/lluiseriksson/lattice-gauge-gibbs-thermolimit-v2` (`main` and release tag `v1.0.0`).

@@ -1,0 +1,1724 @@
+AIRR.SCIENCE · ARR-2026-5SGNYDASRB9V9VF9 v2 [Mathematical Physics] 8 Dec 2026
+
+A Machine-Checked Thermodynamic Limit for Local
+Lattice Gauge Gibbs States:
+Algebraic Dobrushin Positivity, Exact Marked
+Cancellation, Full-Sequence Free-Boundary
+Convergence, and Non-Vacuous SU(2) Intervals
+Lluis Eriksson
+Independent Researcher, Östersund, Sweden
+editor@airr.science
+
+December 8, 2026
+
+(ARR-2026-5SGNYDASRB9V9VF9, Version 2)
+
+Abstract
+We establish a completely self-contained, machine-checked thermodynamic limit for
+bounded local Gibbs expectations in d-dimensional (d ≥ 2) lattice gauge theory within
+a volume-uniform Kotecký–Preiss strong-coupling regime. This Version 2 upgrade of
+ARR-2026-5SGNYDASRB9V9VF9 resolves all formalization, geometric, and verifiability gaps of
+Version 1 by replacing unprinted external dependencies with full self-contained proofs, a standalone zero-Mathlib Lean 4.36.0 formalization (36 audited theorems), and an AST-audited
+zero-float exact rational Python/SymPy verification suite (6/6 pytest -W error). Specifically, we deliver seven concrete advances: (i) explicit lattice plaquette geometry for d ≥ 2 and
+torus side lengths N ≥ 3 proving exact closed edge-sharing degree ∆pl (d) = 8d−11, open adjacency degree D(d) = 8d − 12, an explicit N = 2 wraparound collision counterexample, and an
+elementary Catalan rooted plaquette-animal bound Ad (m) ≤ Cm−1 D(d)m−1 ≤ (4D(d))m−1
+(bases 16 in d = 2 and 80 in d = 4); (ii) signed Zd -coordinate local observables with explicit
+wraparound-injectivity threshold N > diam∞ (SO ) and a literal additive Zd group action
+including inverses; (iii) exact finite-volume marked factorization and algebraic far-gas cancellation prior to any analytic estimate, paired with a purely algebraic Dobrushin inductive
+proof of strict partition-function positivity Z(Γ) > 0 and uniform two-sided deletion ratios
+even for signed real activities, plus a zero-loss rational Kotecký–Preiss reduction; (iv) a
+self-contained Penrose tree-graph pinned cluster bound eliminating Version 1’s unexplained
++1 activity tilt via exact factorial cancellation n/n! = 1/(n − 1)!, producing a closed-form
+volume-uniform Cauchy modulus ∆O (q) decaying exponentially as (4/5)q ; (v) a rigorous bijection proof equating seam-deleted periodic tori with genuine independent free-boundary boxes
+BN = [−⌊(N − 1)/2⌋, ⌊N/2⌋]d for all integer extents N ≥ 2R(SO ) + 9 (both even and odd
+free
+parities, no skipped subsequences), yielding full-sequence convergence EN
+(O) → ω∞ (O);
+(vi) general exponential clustering for arbitrary separated local observables, instantiated
+explicitly on two translated Wilson plaquettes p0 and τz p0 ; and (vii) universal ordered-field
+non-vacuity certificates valid for every real β in 0 < |β| ≤ 1/125 (d = 2), 0 < |β| ≤ 1/350
+(d = 3), and 0 < |β| ≤ 1/600 (d = 4) for SU(2) Wilson theory—expanding Version 1’s
+intervals by 800× (d = 2) and 1,667× (d = 4). We explicitly disclaim continuum limits,
+Osterwalder–Schrader reconstruction, C ∗ -algebraic states, arbitrary boundary conditions,
+and progress on the 4D continuum Yang–Mills mass-gap problem.
+
+Keywords: Mathematical Physics; lattice gauge theory; Wilson action; thermodynamic limit;
+Kotecký–Preiss cluster expansion; Dobrushin polymer positivity; Lean 4; formal verification.
+
+1
+
+1
+
+Introduction and Version 1 → Version 2 Resolution
+
+Strong-coupling cluster expansions provide the classical constructive framework for proving the
+existence, uniqueness, translation invariance, and exponential decay of truncated correlations for
+infinite-volume
+lattice gauge Gibbs states [6, 5, 9]. Because
+both the unnormalized expectation
+R
+R βS (U )
+βS
+(U
+)
+Λ
+Λ
+O(U )e
+dµ(U ) and the partition function ZΛ = e
+dµ(U ) grow exponentially with
+the lattice volume |Λ|, any rigorous thermodynamic-limit proof must cancel the extensive far-gas
+contribution algebraically before applying cluster-tail bounds.
+Version 1 of this record (ARR-2026-5SGNYDASRB9V9VF9 [3]) outlined a formal-verification
+interface for this thermodynamic limit in Lean 4, emphasizing four disciplined design rules:
+rejecting circular free-bulk oracles, transporting local observables via Zd coordinate charts rather
+than global torus maps, tracking rooted combinatorial multiplicities explicitly, and proving
+non-vacuity away from β = 0. However, Version 1 functioned as a 7-page executive summary of
+an external private Mathlib checkout without self-contained definitions, proofs, Lean source files,
+or a public repository, and contained several technical omissions:
+1. The lattice dimension d ≥ 2 and minimum torus side length N ≥ 3 (needed to prevent
+opposite-edge wraparound collisions) were left unstated.
+2. Mayer–Ursell logarithm inversion was applied to signed Mayer activities fβ (Up ) = eβs(Up ) − 1
+without proving Z(Γ) > 0 or establishing the convergence domain in the manuscript.
+3. Rooted reindexing claimed (n + 1)/(n + 1)! = 1/n! yet mysteriously demanded an extra +1
+activity tilt (t + ϵ + 1) with no combinatorial derivation.
+4. The free-boundary volume index (“threshold plus q”) conflated a q-indexed cofinal subsefree (O) and did not prove that deleting
+quence with the complete volume sequence N 7→ EN
+seam-crossing plaquettes on a torus equals integrating over an independent free-boundary
+box.
+5. The wraparound-injectivity threshold for Zd -coordinate local observables was omitted, the
+two-plaquette clustering bridge left its separation hypotheses uninstantiated, and the SU(2)
+non-vacuity witnesses used unoptimized animal constants (1089 in d = 2, 4225 in d = 4)
+giving tiny intervals (10−5 , 10−6 ) while ambiguously referring to “rational” versus “real” β.
+This Version 2 manuscript replaces Version 1 with a completely self-contained mathematical
+paper, accompanied by a public MIT-licensed verification repository (https://github.com/llu
+iseriksson/lattice-gauge-gibbs-thermolimit-v2) containing a standalone zero-Mathlib
+Lean 4.36.0 formalization (36 audited theorems under -DwarningAsError=true, zero sorry, zero
+native_decide, axioms strictly within [propext, Classical.choice, Quot.sound]) and an
+AST-audited zero-float exact rational Python/SymPy suite (4 computational suites, 6/6 pytest
+-W error tests). It sits alongside companion sovereign AIRR.SCIENCE studies of Kotecký–Preiss
+polymer convergence on 4D hypercubic and D4 lattices [2, 4].
+Remark 1.1 (Strict Scope Boundary). The results proved here are strictly fixed-lattice, strongcoupling statements at finite coupling |β| ≤ βmax (d) on Zd (d ≥ 2). We do not claim: (a) a
+continuum or lattice-spacing limit a → 0; (b) Osterwalder–Schrader reflection positivity or
+Wightman reconstruction; (c) a C ∗ -algebraic completion or C ∗ -state; (d) uniqueness across
+arbitrary boundary conditions beyond periodic tori ΛN and the centered free-boundary boxes
+BN ; or (e) any progress toward the 4D continuum Yang–Mills existence and mass-gap problem.
+Moreover, Table 4 explicitly delineates which statements are machine-checked directly in zeroMathlib Lean 4.36.0 and which analytic bridges (Haar measure factorization, Penrose tree-graph
+convergence, and completeness of R) are proved self-contained in the text.
+
+2
+
+2
+
+Lattice Plaquette Geometry (d ≥ 2, N ≥ 3) and Signed Zd
+Observables
+
+Fix a spatial dimension d ≥ 2. Let {e0 , . . . , ed−1 } denote the standard basis of Zd . An oriented
+edge of Zd is a pair e = (x, µ) ∈ Zd × {0, . . . , d − 1} connecting x to x + eµ . A plaquette of Zd is
+a triple p = (x; µ, ν) with x ∈ Zd and 0 ≤ µ < ν < d, whose four boundary edges are
+
+
+E(p) := (x, µ), (x + eµ , ν), (x + eν , µ), (x, ν) .
+
+(1)
+
+For any integer N ≥ 1, let ΛN := (Z/N Z)d be the periodic d-torus with quotient projection
+πN : Zd → ΛN defined coordinatewise by πN (x)j = xj mod N . Let E(ΛN ) := ΛN ×{0, . . . , d−1}
+and P(ΛN ) := ΛN × {(µ, ν) : 0 ≤ µ < ν < d}.
+Proposition 2.1 (Exact Edge-Sharing Degree and N ≥ 3 Sharpness). Fix d ≥ 2. On Zd , and
+on ΛN for every N ≥ 3:
+1. Every vertex anchors exactly
+exactly 2(d − 1) plaquettes.
+
+d
+2 = d(d − 1)/2 plaquettes, and every oriented edge belongs to
+
+2. No two distinct plaquettes share more than one edge. In particular, the closed edge-sharing
+neighborhood {q : E(q) ∩ E(p) ̸= ∅} of any plaquette p has exact cardinality
+
+
+∆pl (d) = 1 + 4 2(d − 1) − 1 = 8d − 11,
+
+(2)
+
+and the open edge-sharing adjacency degree is D(d) := ∆pl (d) − 1 = 8d − 12.
+3. The threshold N ≥ 3 is sharp: at N = 2, opposite edges (x, µ) and (x + eν , µ) satisfy
++1 ≡ −1 (mod 2), so two distinct plaquettes share both opposite edges and the closed degree
+drops below 8d − 11 (specifically 3 < 5 in d = 2 and 11 < 13 in d = 3).
+Proof. Each oriented edge e = (y, ρ) lies in two plaquettes for each transverse direction σ ̸= ρ:
+(y; min(ρ, σ), max(ρ, σ)) and (y − eσ ; min(ρ, σ), max(ρ, σ)), giving 2(d − 1) incident plaquettes
+(hence 2d − 3 other plaquettes). To see that no two distinct plaquettes share two edges
+when N ≥ 3: two perpendicular edges of p = (x; µ, ν) uniquely fix the plane {µ, ν} and
+basepoint x; two parallel opposite edges (x, µ) and (x + eν , µ) are separated by +eν , and since
+(+1) − (−1) = 2 ̸≡ 0 (mod N ) for all N ≥ 3 (whereas 2 ≡ 0 (mod 2)), no second plaquette
+(x − eν ; µ, ν) shares (x + eν , µ). Thus the four sets of 2d − 3 neighbors across the four edges of p
+are pairwise disjoint, yielding ∆pl (d) = 1 + 4(2d − 3) = 8d − 11.
+In physical dimensions, ∆pl (2) = 5, D(2) = 4, ∆pl (3) = 13, D(3) = 12, and ∆pl (4) = 21,
+D(4) = 20. (Machine-checked in Lean 4.36.0 as plaquetteClosedDegree_eq, plaquette_
+degrees_d2_d4, and torus_opposite_edge_distinct_iff; corroborated on explicit tori in
+Suite 1.)
+Definition 2.2 (Centered Free-Boundary Box BN for All Parities). For every integer N ≥ 3,
+define the centered integer interval
+
+
+
+
+IN := − ℓ(N ), h(N ) ∩ Z,
+
+N −1
+,
+ℓ(N ) :=
+2
+
+
+
+
+N
+h(N ) :=
+,
+2
+
+
+
+
+(3)
+
+d ⊂ Zd , interior edge set
+and the centered free-boundary box BN with vertex set V (BN ) := IN
+
+E(BN ) := {(x, µ) : x ∈ V (BN ), x + eµ ∈ V (BN )},
+and interior plaquette set P(BN ) := {p = (x; µ, ν) : E(p) ⊆ E(BN )}.
+Lemma 2.3 (Fundamental-Domain Bijection and Seam Disjointness). For every integer N ≥ 3
+(both even and odd):
+3
+
+∼
+
+1. |IN | = h(N ) + ℓ(N ) + 1 = N , and the restriction ιN := πN |V (BN ) : V (BN ) −
+→ ΛN is a
+bijection.
+2. The induced edge map ιN : E(BN ) ,→ E(ΛN ) is injective, with exact complement
+Eseam (ΛN ) := {(ιN (x), µ) : x ∈ V (BN ), xµ = h(N )}.
+No two distinct edges on opposite faces of BN are identified in ΛN .
+3. A torus plaquette p ∈ P(ΛN ) belongs to ιN (P(BN )) if and only if E(p) ∩ Eseam (ΛN ) = ∅.
+Proof. Since ⌊N/2⌋ + ⌊(N − 1)/2⌋ = N − 1 for every N ≥ 1 regardless of parity, |IN | = N . If
+a, b ∈ IN satisfy a ≡ b (mod N ), then |a − b| ≤ h(N ) + ℓ(N ) = N − 1 < N , forcing a = b;
+hence ιN is bijective on vertices (Lean: box_card_eq_N, box_injective_mod_N). Because ιN is
+bijective on vertices, an oriented edge (x, µ) of BN (which has xµ < h(N )) maps to (ιN (x), µ)
+injectively, and the two opposite faces xµ = −ℓ(N ) and xµ = h(N ) differ by N − 1 ̸≡ 0 (mod N )
+so they are distinct vertices in ΛN . The remaining edges of ΛN are precisely Eseam (ΛN ) where
+xµ = h(N ) wraps to −ℓ(N ). A plaquette uses no seam edge iff all four of its vertices lie in
+V (BN ) with no coordinate stepping from h(N ) to −ℓ(N ), which is precisely ιN (P(BN )).
+Definition 2.4 (Signed Zd -Coordinate Local Observables and Zd Action). Fix a compact Hausdorff gauge group G with normalized Haar probability measure µ. A signed-coordinate local observable is a pair O = (SO , FO ) consisting of a finite non-empty edge support SO ⊂ Zd ×{0, . . . , d−
+1} and a bounded measurable function FO : GSO → R with ∥O∥∞ := supu∈GSO |FO (u)| < ∞.
+Define its support diameter and bounding radius by
+diam∞ (SO ) :=
+
+max
+(x,µ),(y,ν)∈SO
+
+∥x − y∥∞ ,
+
+R(SO ) := max ∥x∥∞ .
+(x,µ)∈SO
+
+∗ ) shifts every edge (x, µ) ∈ S to
+For every z ∈ Zd , the additive translation τz O := (τz SO , FO ◦τ−z
+O
+(N ) : GE(ΛN ) → R is defined unconditionally
+(x + z, µ). For any N ≥ 1, the periodic
+realization
+O
+
+by O(N ) (U ) := FO (UπN (e) )e∈SO .
+
+Proposition 2.5 (Wraparound Injectivity and Zd Group Action). For every local observable
+O = (SO , FO ) and all z, w ∈ Zd :
+1. τ0 O = O, τz (τw O) = τz+w O, τ−z (τz O) = O, |τz SO | = |SO |, and diam∞ (τz SO ) =
+diam∞ (SO ) (genuine additive Zd group action, including exact inverses; Lean: zd _t
+ra ns la ti on _g ro up _l aw s ).
+2. For every N > diam∞ (SO ), the projection πN is strictly injective on SO , so all edges of SO
+embed into distinct torus edges without wraparound self-collision (Lean: wi nd ow _i nj ec
+ti ve _d ia m ).
+3. For every N ≥ 2R(SO ) + 3, SO ⊆ E(BN ) embeds strictly into the interior of the centered
+free-boundary box BN .
+Proof. Item (1) is immediate coordinatewise addition in Zd . For (2), if (x, µ), (y, µ) ∈ SO satisfy
+πN (x) = πN (y), then |xj − yj | ≤ diam∞ (SO ) < N and N | (xj − yj ), forcing xj = yj for all
+j. For (3), every (x, µ) ∈ SO has vertices in [−(R(SO )), R(SO ) + 1]d ⊆ [−ℓ(N ), h(N )]d once
+ℓ(N ) ≥ R(SO ) + 1, i.e., N ≥ 2R(SO ) + 3.
+Lemma 2.6 (Plaquette Adjacency Step and Rooted Animal Bound). Fix d ≥ 2.
+1. If two plaquettes p = (x; µ, ν) and p′ = (x′ ; µ′ , ν ′ ) on Zd share an edge e = (y, ρ), then
+∥x − x′ ∥∞ ≤ 1. Consequently, any connected chain of m ≥ 1 edge-adjacent plaquettes
+touching both p0 = (0; 0, 1) and τz p0 = (z; 0, 1) satisfies m ≥ ∥z∥∞ − 1 (Lean: pl aq ue tt
+e_ st ep _l in f_ le _o ne , se pa ra te d_ pl aq ue tt e_ ch ai n_ lo we r_ bo un d ).
+4
+
+Table 1: Exact torus plaquette degrees (N ≥ 3 vs. N = 2 wraparound collision) and rooted
+plaquette-animal counts Ad (m) compared against the Catalan bound Cm−1 D(d)m−1 , the Version 2 elementary power bound (4D(d))m−1 , and Version 1’s unoptimized (16d + 1)2(m−1) bound.
+All entries are exact integers verified in src/exact_verify.py (Suite 1).
+d
+
+∆pl (d) (N ≥ 3)
+
+∆pl (N = 2)
+
+m
+
+Exact Ad (m)
+
+Cm−1 D(d)m−1
+
+(4D(d))m−1 (v2) vs. v1
+
+2
+2
+2
+2
+
+5
+5
+5
+5
+
+3
+3
+3
+3
+
+1
+2
+3
+4
+
+1
+4
+18
+76
+
+1
+4
+32
+320
+
+1 vs. 1
+16 vs. 1,089
+256 vs. 1,185,921
+4,096 vs. 1.29 × 109
+
+4
+4
+4
+
+21
+21
+21
+
+—
+—
+—
+
+1
+2
+3
+
+1
+20
+458
+
+1
+20
+800
+
+1 vs. 1
+80 vs. 4,225
+6,400 vs. 1.78 × 107
+
+2. Let Ad (m) denote the number of connected plaquette subsets (plaquette animals) of cardinality
+m ≥ 1 containing
+a fixed root plaquette p0 in any subgraph of Zd or ΛN (N ≥ 3). Let
+
+1 2k
+Ck = k+1 k be the k-th Catalan number. Then
+Ad (m) ≤ Cm−1 D(d)m−1 ≤ 4D(d)
+
+m−1
+
+= (32d − 48)m−1 ,
+
+(4)
+
+giving explicit bases 4D(2) = 16 in d = 2 and 4D(4) = 80 in d = 4 (Lean: ca ta la n_ le _f
+ou r_ po w , pl aq ue tt e_ an im al _b ou nd _l e_ po w ).
+Proof. For (1), any shared edge e = (y, ρ) ∈ E(p) ∩ E(p′ ) satisfies xj ≤ yj ≤ xj + 1 and
+x′j ≤ yj ≤ x′j + 1 for every coordinate j, so |xj − x′j | ≤ 1. Any plaquette touching p0 has
+basepoint within ℓ∞ -distance 1 of 0, and any plaquette touching τz p0 has basepoint within 1 of z;
+an m-plaquette chain has m − 1 adjacency steps, so ∥z∥∞ ≤ 1 + (m − 1) + 1 = m + 1. For (2), fix
+a deterministic ordering of the at most D(d) edge-adjacent neighbors of each plaquette. Choose
+a spanning tree T of any connected animal γ of size m rooted at p0 , and perform a depth-first
+Euler tour of T . The tour consists of m − 1 forward (“up”) steps to unvisited children and m − 1
+backtrack (“down”) steps to the parent, encoding a valid Dyck word of semilength m − 1 (Cm−1
+choices) together with at most D(d) neighbor-index labels at each of the m − 1 forward steps
+(D(d)m−1 choices). Since the root p0 is fixed, this encoding uniquely reconstructs T and hence γ,
+yielding Ad (m) ≤ Cm−1 D(d)m−1 . Finally, the recurrence (k +2)Ck+1 = 2(2k +1)Ck ≤ 4(k +2)Ck
+gives Ck+1 ≤ 4Ck , hence Cm−1 ≤ 4m−1 by induction.
+
+3
+
+Exact Marked Factorization and Algebraic Dobrushin Positivity
+
+Let Λ be either the periodic torus ΛN (N ≥ 3) or the centered free-boundary box BN (N ≥ 3),
+with edge set EΛ and plaquette set PΛ . Let s : G → R be a bounded measurable class
+function with |s(g)| ≤ Ms (for SU(2) in the fundamental representation, s(U ) = Re tr(U )
+and Ms = 2). For any gauge configuration U ∈ GEΛ and plaquette p = (x; µ, ν), let Up :=
+−1
+U(x,µ) U(x+eµ ,ν) U(x+e
+U −1 be its oriented holonomy. For real coupling β ∈ R and any local
+ν ,µ) (x,ν)
+observable O realized on GEΛ , the genuine normalized finite-volume Gibbs expectation is
+EΛ (O) :=
+
+1
+ZΛ
+
+Z
+GEΛ
+
+O(U )
+
+Y
+
+eβs(Up ) dµ⊗EΛ (U ),
+
+p∈PΛ
+
+Z
+
+ZΛ :=
+
+Y
+
+GEΛ p∈P
+
+eβs(Up ) dµ⊗EΛ (U ). (5)
+
+Λ
+
+Because eβs(Up ) ≥ e−|β|Ms > 0, the physical partition function satisfies ZΛ ≥ e−|β|Ms |PΛ | > 0
+unconditionally.
+5
+
+3.1
+
+Exact One-Volume Marked Expansion and Far-Gas Cancellation
+
+Set the Mayer plaquette factor fβ (Up ) := eβs(Up ) − 1. Expanding p∈PΛ (1 + fβ (Up )) =
+P
+Q
+P ⊆PΛ
+p∈P fβ (Up ) decomposes each plaquette subset P uniquely into its connected components γ1 , . . . , γr in the edge-sharing plaquette graph. Let ΓΛ be the finite set of all non-empty
+connected plaquette polymers γ ⊆ PΛ . Two polymers γ, γ ′ ∈ ΓΛ are incompatible, written γ ̸∼ γ ′ ,
+if E(γ) ∩ E(γ ′ ) ̸= ∅ (note γ ̸∼ γ reflexively); otherwise they are compatible (γ ∼ γ ′ ). Define the
+polymer activity
+Z
+Q
+
+Y
+
+z(γ) :=
+
+GE(γ) p∈γ
+
+fβ (Up ) dµ⊗E(γ) (U ) ∈ R.
+
+(6)
+
+Because pairwise compatible
+polymers γ1 , . . . , γr have pairwise disjoint edge sets and µ is a
+R
+probability measure ( G 1 dµ = 1), Fubini’s theorem factorizes the integral over GEΛ literally:
+X
+
+ZΛ = Z(ΓΛ ) :=
+
+Y
+
+z(γ).
+
+(7)
+
+γ∈I
+I⊆ΓΛ
+pairwise compatible
+
+Now let O have finite edge support SO ⊆ EΛ . For any plaquette subset P ⊆ PΛ , partition its
+connected components into P0 ∈ MΛ (SO ) (the union of all connected components intersecting
+SO , possibly P0 = ∅) and a pairwise-compatible family Ifar of polymers in
+Γfar
+Λ (SO , P0 ) := γ ∈ ΓΛ : E(γ) ∩ (SO ∪ E(P0 )) = ∅ .
+
+
+Since SO ∪E(P0 ) is disjoint from γ∈Ifar E(γ), Fubini factorization gives the exact finite algebraic
+identity (zero approximations and zero bulk oracle; Lean: gibbs_marked_cancellation):
+S
+
+Z Γfar
+Λ (SO , P0 )
+EΛ (O) =
+αΛ (O, P0 ) ·
+,
+Z(ΓΛ )
+P ∈M (S )
+
+
+X
+
+0
+
+Λ
+
+R
+
+(8)
+
+O
+
+Q
+
+where αΛ (O, P0 ) := GSO ∪E(P0 ) O(U ) p∈P0 fβ (Up ) dµ(U ). Moreover, by Lemma 2.3, for the
+periodic torus ΛN and centered free box BN (N ≥ 2R(SO ) + 3), integrating out the unused
+seam edges Eseam (ΛN ) under µ⊗E(ΛN ) = µ⊗E(BN ) ⊗ µ⊗Eseam (ΛN ) gives factor 1. Therefore:
+
+
+ΓBN = γ ∈ ΓΛN : E(γ) ∩ Eseam (ΛN ) = ∅ ,
+Z Γfar
+BN (SO , P0 )
+αBN (O, P0 ) ·
+,
+Z(ΓBN )
+(S )
+
+
+free
+EB
+(O) =
+N
+
+X
+P0 ∈MBN
+
+(9)
+
+O
+
+establishing literally that the genuine independent free-boundary expectation equals the seamdeleted polymer restriction (resolving Version 1’s seam-equivalence gap).
+
+3.2
+
+Purely Algebraic Dobrushin Positivity for Signed Polymer Activities
+
+Although Z(ΓΛ ) > 0 follows directly from the physical Boltzmann weight, an arbitrary restricted polymer subset S ⊆ ΓΛ (such as Γfar
+Λ (SO , P0 ) or intermediate deletion subsets) need
+not correspond to a positive Boltzmann product once the activities z(γ) can be negative (since
+fβ (Up ) = eβs(Up ) − 1 changes sign on SU(2)). Before applying Mayer–Ursell logarithms to Z(S),
+one must prove Z(S) > 0 for every subset S ⊆ ΓΛ . We prove this purely algebraically over any
+linearly ordered field F via Dobrushin’s inductive ratio method [1, 8].
+Theorem 3.1 (Algebraic Dobrushin Strict Positivity and Uniform Ratio Bounds). Let F be any
+linearly ordered field, let U be a finite set of polymers with symmetric reflexive incompatibility ̸∼,
+and let z : U → F be arbitrary (possibly signed) activities. Suppose there exist weights r : U → F
+with 0 ≤ r(γ) < 1 satisfying
+|z(γ)| ≤ r(γ)
+
+1 − r(γ ′ )
+
+Y
+
+
+
+γ ′ ∈U, γ ′ ̸=γ
+γ ′ ̸∼γ
+
+Then for every subset S ⊆ U :
+6
+
+∀γ ∈ U.
+
+(10)
+
+1. Z(S) > 0 (strict positivity and nonvanishing even for signed activities);
+2. for every γ ∈ S,
+
+
+
+
+1 − r(γ) Z(S \ {γ}) ≤ Z(S) ≤ 1 + r(γ) Z(S \ {γ}),
+
+(11)
+
+and equivalently (1 + r(γ))−1 ≤ Z(S \ {γ})/Z(S) ≤ (1 − r(γ))−1 ;
+3. for every subset A ⊆ S,
+
+
+
+Y
+
+
+
+
+
+(1 − r(γ)) Z(S \ A) ≤ Z(S) ≤ 
+
+γ∈A
+
+
+Y
+
+(1 + r(γ)) Z(S \ A).
+
+(12)
+
+γ∈A
+
+Proof. We proceed by strong induction on |S|. For S = ∅, Z(∅) = 1 > 0. Assume (1)–(2) hold
+for all proper subsets of S ⊆ U , and fix γ ∈ S. Set S0 := S \ {γ}, B := {γ ′ ∈ S0 : γ ′ ̸∼ γ}, and
+Sfar := S0 \ B. Every compatible configuration I ⊆ S either omits γ or contains γ together with
+a compatible configuration in Sfar , yielding the exact deletion identity
+Z(S) = Z(S0 ) + z(γ)Z(Sfar )
+
+(13)
+
+(proved permutation-invariantly in Lean 4.36.0 as polymerZ_perm_invariant and polymerZ_d
+elete_any). Applying the inductive lower bound (11) step by step to delete the elements of B
+from S0 yields
+
+
+Y
+
+
+(1 − r(γ ′ )) Z(Sfar ) ≤ Z(S0 ),
+
+γ ′ ∈B
+
+with Z(Sfar ) > 0 and Z(S0 ) > 0 by the induction hypothesis. Since 0 < 1 − r(γ ′ ) ≤ 1 and
+Q
+B ⊆ {γ ′ ∈ U \{γ} : γ ′ ̸∼ γ}, the Dobrushin hypothesis (10) implies |z(γ)| ≤ r(γ) γ ′ ∈B (1−r(γ ′ )).
+Multiplying by Z(Sfar ) > 0 gives
+
+
+
+Y
+
+|z(γ)|Z(Sfar ) ≤ r(γ) 
+
+(1 − r(γ ′ )) Z(Sfar ) ≤ r(γ)Z(S0 ).
+
+γ ′ ∈B
+
+Substituting −r(γ)Z(S0 ) ≤ z(γ)Z(Sfar ) ≤ r(γ)Z(S0 ) into (13) gives (11). Since 1 − r(γ) > 0
+and Z(S0 ) > 0, it follows immediately that Z(S) ≥ (1 − r(γ))Z(S0 ) > 0. Telescoping (11) over
+A ⊆ S yields (12). (Machine-checked in Lean 4.36.0 as dobrushin_strict_pos_and_ratio,
+dobrushin_one_step_ratio_inv, and dobrushin_subset_deletion_ratio.)
+Proposition 3.2 (Zero-Loss Kotecký–Preiss to Dobrushin Reduction). Let µ : U → F≥0 satisfy
+the rational product-form Kotecký–Preiss inequality
+|z(γ)|
+
+Y
+
+1 + µ(γ ′ ) ≤ µ(γ)
+
+
+∀γ ∈ U.
+
+(14)
+
+γ ′ ∈U
+γ ′ ̸∼γ
+
+Setting r(γ) := µ(γ)/(1 + µ(γ)) ∈ [0, 1) discharges (10) with zero constant loss (Lean: kp
+_i mp li es _d ob ru sh in _r at io na l ). Over R, the classical Kotecký–Preiss criterion
+P
+′
+a(γ ′ ) ≤ a(γ) implies (14) with µ(γ) := |z(γ)|ea(γ) via 1 + x ≤ ex .
+γ ′ ̸∼γ |z(γ )|e
+Proof. Since 1 − r(γ ′ ) = (1 + µ(γ ′ ))−1 > 0 and γ ̸∼ γ reflexively,
+|z(γ)|
+
+Y
+γ ′ ̸∼γ, γ ′ ̸=γ
+
+(1 − r(γ ′ ))−1 =
+
+|z(γ)| Y
+µ(γ)
+(1 + µ(γ ′ )) ≤
+= r(γ),
+1 + µ(γ) γ ′ ̸∼γ
+1 + µ(γ)
+
+which rearranges to (10). Over R, setting µ(γ) = |z(γ)|ea(γ) yields γ ′ ̸∼γ (1 + µ(γ ′ )) ≤
+P
+Q
+exp( γ ′ ̸∼γ µ(γ ′ )) ≤ ea(γ) , hence |z(γ)| γ ′ ̸∼γ (1 + µ(γ ′ )) ≤ |z(γ)|ea(γ) = µ(γ).
+Q
+
+7
+
+As an independent computational cross-check (Suite 2 of src/exact_verify.py), we evaluated an explicit 3 × 3 periodic 2D torus polymer gas (9 plaquette polymers, closed degree
+5) with alternating signed rational activities zi ∈ {1/20, −1/25} and Dobrushin weights
+ri = 1/10. Exhaustively checking all 29 = 512 subsets confirmed Z(S) > 0 universally
+(min Z = 529/625, max Z = 5061/4000, Zfull = 109597/100000, Zfree = 10241/10000), verified all 2,304 one-polymer two-sided Dobrushin ratios, and confirmed exact rational equality
+Ebrute = Emarked = 266173/219194 between brute-force enumeration and (8).
+
+4
+
+Uniform Kotecký–Preiss Pinned Cluster Tail Without Extra
+Tilt
+
+We now connect Theorem 3.1 to the absolute convergence of the Mayer–Ursell cluster expansion
+of log Z(Γ) and eliminate Version 1’s unexplained +1 activity tilt.
+For any tuple (γ1 , . . . , γn ) ∈ Γn , let G(γ1 , . . . , γn ) be the incompatibility graph on {1, . . . , n}
+with an edge {i, j} whenever i ̸= j and γi ̸∼ γj . The Ursell function is
+X
+
+φT (γ1 , . . . , γn ) :=
+
+(−1)|E(H)| ,
+
+(15)
+
+H⊆G(γ1 ,...,γn )
+H connected spanning
+
+with φT (γ1 ) = 1 and φT = 0 if G(γ1 , . . . , γn ) is disconnected.
+Definition 4.1 (Volume-Uniform Local KP Regime). Fix d ≥ 2 and positive parameters t, ϵ > 0.
+A lattice gauge model with plaquette activity bound |fβ (Up )| ≤ ρ lies in the volume-uniform
+P
+(t, ϵ)-KP regime if the single-plaquette pinned sum SKP (t, ϵ) := supp γ∋p |z(γ)|e(t+ϵ)|γ| satisfies
+the single scalar criterion
+∆pl (d) · SKP (t, ϵ) = (8d − 11) SKP (t, ϵ) ≤ t.
+
+(16)
+
+Lemma 4.2 (Sufficient Scalar Criterion via Catalan Animals). If |z(γ)| ≤ ρ|γ| for every polymer
+γ and u := ρet+ϵ satisfies
+t
+,
+(8d − 11) + 4(8d − 12)t
+
+u ≤ uthr (d, t) :=
+
+(17)
+
+u
+t
+then 4D(d)u < 1, SKP (t, ϵ) ≤ 1−4D(d)u
+≤ 8d−11
+, and (16) holds uniformly in every volume ΛN
+and BN (N ≥ 3). Consequently, for every polymer γ ∈ ΓΛ ,
+′
+
+|z(γ ′ )|e(t+ϵ)|γ | ≤ |γ|(8d − 11)SKP (t, ϵ) ≤ t|γ|.
+
+X
+
+(18)
+
+γ ′ ∈ΓΛ , γ ′ ̸∼γ
+u
+m−1 um =
+Proof. By Lemma 2.6(2), SKP (t, ϵ) ≤ ∞
+m=1 (4D(d))
+1−4D(d)u provided 4D(d)u < 1.
+u
+The algebraic implication (17) =⇒ 4D(d)u < 1 and (8d − 11) 1−4D(d)u
+≤ t is machine-checked
+over arbitrary ordered fields in Lean 4.36.0 (kp_scalar_criterion_iff). Since any γ ′ ̸∼ γ
+contains a plaquette q sharing an edge with some p ∈ γ (at most |γ| · ∆pl (d) choices for q),
+summing over q yields (18).
+
+P
+
+Theorem 4.3 (Self-Contained Pinned Cluster Convergence and Tail Bound). Assume the
+volume-uniform (t, ϵ)-KP regime (16). Let Γ ⊆ ΓΛ be any finite polymer set.
+1. (Rooted tree-graph bound.) For every fixed root polymer γ1 ∈ Γ,
+1+
+
+∞
+X
+1
+
+X
+
+m! (γ ,...,γ
+m=1
+2
+
+m+1
+
+T
+
+|φ (γ1 , . . . , γm+1 )|
+)∈Γm
+
+m+1
+Y
+j=2
+
+8
+
+|z(γj )|eϵ|γj | ≤ et|γ1 | .
+
+(19)
+
+2. (Exact logarithm identity.) Z(Γ) > 0, and the Mayer–Ursell series
+Φ(Γ) :=
+
+∞
+X
+1
+n=1
+
+X
+
+n! (γ ,...,γ )∈Γn
+
+φ (γ1 , . . . , γn )
+
+z(γi )
+
+(20)
+
+i=1
+
+n
+
+1
+
+n
+Y
+
+T
+
+converges absolutely and satisfies Z(Γ) = exp(Φ(Γ)).
+3. (Pinned cluster sum and exponential tail—no extra +1 tilt.) For any finite edge set
+S ⊆ EΛ , let IΓ (S) := {γ ∈ Γ : E(γ) ∩ S =
+̸ ∅} and define the pinned cluster sum
+ΨΓ (S) := Φ(Γ) − Φ(Γ \ IΓ (S)). Then
+∞
+X
+1
+
+n!
+n=1
+
+X
+
+|φT (γ1 , . . . , γn )|
+
+(γ1 ,...,γn )∈Γn
+{γ1 ,...,γn }∩IΓ (S)̸=∅
+
+n
+Y
+
+|z(γi )|eϵ|γi | ≤
+
+i=1
+
+X
+
+n!
+n=1
+
+X
+
+|φT (γ1 , . . . , γn )|
+
+)∈Γn
+
+n
+Y
+
+Pn
+
+|z(γi )| ≤ e−ϵq
+
+i=1
+
+(γ1 ,...,γnP
+∃i, γi ∈IΓ (S),
+|γ |≥q
+i i
+
+(21)
+
+γ∈IΓ (S)
+
+In particular, restricting (21) to clusters of total plaquette size
+∞
+X
+1
+
+|z(γ)|e(t+ϵ)|γ| .
+
+i=1 |γi | ≥ q yields
+
+X
+
+|z(γ)|e(t+ϵ)|γ| .
+
+(22)
+
+γ∈IΓ (S)
+
+Proof. (1) By the Penrose tree-graph inequality [7, 9],
+X
+
+|φT (γ1 , . . . , γm+1 )| ≤
+
+Y
+
+1{γi ̸∼γj } ,
+
+T ∈Tm+1 {i,j}∈E(T )
+
+where Tm+1 is the set of labeled trees on {1, . . . , m + 1} rooted at 1. Let WK (γ1 ) be the
+corresponding weighted sum restricted to rooted trees of height ≤ K (with W0 (γ1 ) = 1).
+Decomposing a rooted tree of height ≤ K + 1 into r ≥ 0 unordered subtrees attached to the
+root yields the exact exponential tree recursion
+WK+1 (γ1 ) =
+
+∞
+X
+1
+
+
+
+r!
+r=0
+
+
+
+r
+X
+
+′
+
+
+
+|z(γ ′ )|eϵ|γ | WK (γ ′ ) = exp
+
+
+X
+
+′
+
+|z(γ ′ )|eϵ|γ | WK (γ ′ ) .
+
+γ ′ ̸∼γ1
+
+γ ′ ∈Γ, γ ′ ̸∼γ1
+
+Inducting on K: W0 (γ) = 1 ≤ et|γ| ; if WK (γ) ≤ et|γ| for all γ, then by (18) the exponent is at
+P
+′
+most γ ′ ̸∼γ1 |z(γ ′ )|e(t+ϵ)|γ | ≤ t|γ1 |, giving WK+1 (γ1 ) ≤ et|γ1 | . Monotone convergence as K → ∞
+gives (19).
+(2) Consider the complex-activity scaling zλ (γ) := λz(γ) for |λ| ≤ 1. Every λ with |λ| ≤ 1
+satisfies (18), so by Theorem 3.1 and Proposition 3.2 (whose proof extends verbatim to C by the
+reverse triangle inequality |1 + w| ≥ 1 − |w|), Zλ (Γ) ̸= 0 throughout the closed unit disk |λ| ≤ 1,
+with Z0 (Γ) = 1 and Z1 (Γ) = Z(Γ) > 0. Because Γ is finite, λ 7→ log Zλ (Γ) (principal branch with
+log 1 = 0) is holomorphic on an open neighborhood of {|λ| ≤ 1}, and its Taylor coefficients at
+λ = 0 are precisely the Ursell sums (15) [5]. By (1), the power series Φλ (Γ) converges absolutely
+at λ = 1, hence Z(Γ) = exp(Φ(Γ)) by identity of analytic functions.
+P
+(3) Bound the indicator 1{∃i, γi ∈IΓ (S)} ≤ ni=1 1{γi ∈IΓ (S)} . By permutation symmetry of
+φT (γ1 , . . . , γn ), all n terms contribute identically, producing the exact factorial cancellation
+n
+1
+1
+=
+=
+n!
+(n − 1)!
+m!
+
+(m := n − 1 ≥ 0).
+
+No residual cardinality factor remains, eliminating Version 1’s unexplained +1 tilt completely.
+Applying (19) to the inner
+P sum over (γ2 , . . . , γm+1 ) immediately gives (21). Finally, when
+Pn
+ϵ i |γi |
+−ϵq
+e
+, giving (22).
+i=1 |γi | ≥ q, 1 ≤ e
+9
+
+Corollary 4.4 (Marked-Sector Ratio and Weighted Marked Sum Bounds). Under (16) and (17),
+for any local observable O on Λ ∈ {ΛN , BN } (N ≥ 3) and any marked plaquette set P0 ∈ MΛ (SO ),
+set RΛ (SO , P0 ) := Z(Γfar
+Λ (SO , P0 ))/Z(ΓΛ ) = exp(−ΨΓΛ (SO ∪ E(P0 ))). Then:
+2(d − 1)t
+|SO | + t|P0 |,
+8d − 11
+
+
+2(d − 1)t
+RΛ (SO , P0 ) ≤ exp
+|SO | + t|P0 | ,
+8d − 11
+
+
+X
+4(d − 1)t
+ϵ|P0 |
+|SO | .
+|αΛ (O, P0 )| |RΛ (SO , P0 )| e
+≤ MO := ∥O∥∞ exp
+8d − 11
+P ∈M (S )
+ΨΓΛ (SO ∪ E(P0 )) ≤
+
+0
+
+Λ
+
+(23)
+(24)
+(25)
+
+O
+
+Proof. Every polymer γ ∈ IΓΛ (SO ∪ E(P0 )) either contains one of the at most 2(d − 1)|SO |
+plaquettes incident to SO , or shares an edge with some p ∈ P0 (at most (8d − 11)|P0 | plaquettes).
+Summing (21) at ϵ ≥ 0 and applying (16) yields (23), and |ez | ≤ e|z| gives (24). For (25),
+let B(SO ) = {p1 , . . . , pB } (B ≤ 2(d − 1)|SO |) be the plaquettes touching SO . Assigning each
+connected component of P0 ∈ MΛ (SO ) to its smallest-index plaquette in B(SO ) injects MΛ (SO )
+into tuples (C1 , . . . , CB ) where each Ci is either ∅ or a rooted plaquette animal containing pi .
+u
+t
+Since |αΛ (O, P0 )| ≤ ∥O∥∞ ρ|P0 | and u = ρet+ϵ satisfies 1−4D(d)u
+≤ 8d−11
+by Lemma 4.2,
+X
+
+|P0 |
+
+u
+
+≤
+
+1+
+
+∞
+X
+
+!B
+m−1 m
+
+(4D(d))
+
+u
+
+m=1
+
+P0 ∈MΛ (SO )
+
+
+
+≤ 1+
+
+t
+8d − 11
+
+2(d−1)|SO |
+
+
+
+≤ exp
+
+2(d − 1)t
+|SO | .
+8d − 11
+
+
+Multiplying by ∥O∥∞ exp 2(d−1)t
+8d−11 |SO | from (24) yields (25).
+
+
+5
+
+Complete-Sequence Thermodynamic Limit, Zd Invariance, and
+Full-Sequence Free-Boundary Uniqueness
+
+Theorem 5.1 (Explicit Volume-Uniform Comparison Modulus ∆O (q)). Assume (17) with d ≥ 2
+and t, ϵ > 0. Let O = (SO , FO ) be a signed-coordinate local observable with bounding radius
+R = R(SO ), and fix any cutoff q ≥ 1. For any two volumes Λ1 , Λ2 ∈ {ΛN , BN : N ≥ 2R+4q +5},
+t
+4(d − 1)t
+2(d − 1)t
+|SO | +
+|SO | e−ϵq .
+∥O∥∞ exp
+8d − 11
+ϵ
+8d − 11
+(26)
+
+
+
+
+EΛ1 (O) − EΛ2 (O) ≤ ∆O (q) := 2 1 +
+
+
+
+
+
+Proof. For every N ≥ 2R+4q+5, Lemma 2.3 and the coordinate inequality ℓ(N ) = ⌊(N −1)/2⌋ ≥
+R + 2q + 2 (Lean: box_seam_separation) guarantee that every plaquette reachable from SO in
+at most 2q edge-sharing steps lies strictly inside the interior of BN , with identical edge-sharing
+graph and identical Haar integrals in both ΛN and BN . Split (8) at |P0 | < q versus |P0 | ≥ q:
+1. Outer marked tail (|P0 | ≥ q): By (25), the sum of |αΛ (O, P0 )RΛ (SO , P0 )| over |P0 | ≥ q is at
+most e−ϵq MO in each volume, contributing at most 2e−ϵq MO across Λ1 , Λ2 .
+2. Small marked layer (|P0 | < q): Every such P0 lies strictly within the common window
+<q
+W2q (SO ), so M<q
+Moreover,
+Λ1 (SO ) = MΛ2 (SO ) and αΛ1 (O, P0 ) = αΛ2 (O, P0 ) identically.
+P
+every cluster (γ1 , . . . , γn ) touching S0 := SO ∪ E(P0 ) of total size ni=1 |γi | < q stays
+inside W2q (SO ) and cancels identically between ΨΓΛ1 (S0 ) and ΨΓΛ2 (S0 ). Only clusters with
+Pn
+a
+b
+max(|a|,|b|) |a − b| with (23) and (22) gives
+i=1 |γi | ≥ q survive. Applying |e − e | ≤ e
+2(d − 1)t
+RΛ1 (SO , P0 )−RΛ2 (SO , P0 ) ≤ exp
+|SO | + t|P0 | ·2e−ϵq
+8d − 11
+
+
+
+
+10
+
+
+
+2(d − 1)t
+|SO | + t|P0 | .
+8d − 11
+
+
+Using the elementary bound t|P0 | ≤ (t/ϵ)eϵ|P0 | and summing over |P0 | < q via (25) bounds
+
+t
+the small-layer difference by 2e−ϵq 2(d−1)t
+8d−11 |SO | + ϵ MO .
+Adding the two bounds produces (26).
+Theorem 5.2 (Complete-Sequence Infinite Local Gibbs State and Full-Sequence Free-Boundary
+Equality). Assume (17) with d ≥ 2 and t, ϵ > 0.
+1. Complete periodic Cauchy convergence: For every signed-coordinate local observable O,
+the complete sequence (EΛper
+(O))N ≥3 is Cauchy in R with explicit modulus ∆O (q) → 0 as
+N
+q → ∞, hence converges to a unique real limit ω∞ (O) := limN →∞ EΛper
+(O).
+N
+2. State axioms and genuine Zd translation group invariance: The functional ω∞ is real-linear,
+positive (O ≥ 0 =⇒ ω∞ (O) ≥ 0), normalized (ω∞ (1) = 1), and satisfies ω∞ (τz O) = ω∞ (O)
+for every z ∈ Zd (including all negative shifts and inverses).
+3. Full-sequence centered free-boundary convergence (all parities of N ): Define the explicit
+cutoff qR (N ) := ⌊(⌊(N −1)/2⌋−R(SO )−2)/2⌋. For every integer side length N ≥ 2R(SO )+9
+(both even and odd),
+
+free
+EΛper
+(O) − EB
+(O) ≤ ∆O qR (N ) ,
+(27)
+N
+N
+free (O))
+and the complete sequence (EB
+N ≥2R(SO )+9 converges to the exact same limit ω∞ (O).
+N
+
+Proof. (1) Since ϵ > 0, e−ϵ < 1, so ∆O (q) → 0 as q → ∞ (Lean: geometric_modulus_vanish).
+Given δ > 0, choose q ≥ 1 with ∆O (q) ≤ δ; by Theorem 5.1, |EΛper
+(O) − EΛper
+(O)| ≤ δ
+N
+M
+for all N, M ≥ 2R(SO ) + 4q + 5. Completeness of R gives ω∞ (O). (2) On ΛN , x 7→ (x +
+z) mod N is a measure- and action-preserving bijection for every z ∈ Zd and every N ≥ 3, so
+EΛper
+(τz O) = EΛper
+(O) literally; linearity, positivity, normalization, and Zd invariance then pass
+N
+N
+to ω∞ by uniqueness of limits (Lean: tendsTo_unique_and_state_axioms). (3) For every
+N ≥ 2R(SO ) + 9, q := qR (N ) ≥ 1 satisfies 2R(SO ) + 4q + 5 ≤ N , so Theorem 5.1 applied to
+Λ1 = ΛN and Λ2 = BN yields (27). Because qR (N ) ≥ q0 for all N ≥ 2R(SO ) + 4q0 + 5 across both
+free (O) = ω (O)
+even and odd N (Lean: box_seam_separation), squeezing yields limN →∞ EB
+∞
+N
+(Lean: full_sequence_free_boundary_limit).
+
+6
+
+General Local Exponential Clustering and Instantiated TwoPlaquette Correlations
+
+Version 1 stated only an uninstantiated bridge for two-plaquette truncated correlations. Using
+Corollary 4.4 and Theorem 4.3, we prove exponential clustering for arbitrary separated local
+observables and instantiate it explicitly on two translated Wilson plaquettes.
+Theorem 6.1 (Infinite-Volume Exponential Decay of Truncated Correlations). Assume (17)
+with d ≥ 2 and t, ϵ > 0. Let O1 = (S1 , F1 ) and O2 = (S2 , F2 ) be two signed-coordinate local
+observables such that every connected edge-sharing plaquette chain touching both S1 and S2 has
+at least L ≥ 3 plaquettes, and set k := ⌊L/3⌋ ≥ 1. Then
+
+
+ω∞ (O1 O2 ) − ω∞ (O1 )ω∞ (O2 ) ≤ 3 +
+
+2(d − 1)t
+t
+min(|S1 |, |S2 |) +
+MO1 MO2 e−ϵk .
+8d − 11
+ϵ
+
+
+(28)
+
+Proof. Let R := max(R(S1 ), R(S2 )), and fix any periodic extent N ≥ 2R + 2L + 5 so S1 ∪ S2 and
+all plaquette sets of size ≤ L touching them embed without wraparound. Expand EΛN (O1 O2 )
+and EΛN (O1 )EΛN (O2 ) via (8):
+1. In EΛN (O1 O2 ), every marked set P ∈ MΛN (S1 ∪ S2 ) either splits disjointly as P = P1 ⊔ P2
+with Pj ∈ MΛN (Sj ) and |P1 | < k, |P2 | < k, or else satisfies |P | ≥ k (because any component
+touching both S1 and S2 already has size ≥ L ≥ 3k ≥ k). By (25) and MO1 O2 ≤ MO1 MO2 ,
+all remaining terms with |P | ≥ k sum to at most e−ϵk MO1 MO2 .
+11
+
+2. In EΛN (O1 )EΛN (O2 ), terms with |P1 | ≥ k or |P2 | ≥ k contribute at most 2e−ϵk MO1 MO2
+by (25).
+3. For every matched small pair (P1 , P2 ) with |P1 |, |P2 | < k, the sets S1,0 := S1 ∪ E(P1 )
+and S2,0 := S2 ∪ E(P2 ) are edge-disjoint and separated by plaquette distance at least
+L − |P1 | − |P2 | > L − 2k ≥ k. Thus αΛN (O1 O2 , P1 ∪ P2 ) = αΛN (O1 , P1 )αΛN (O2 , P2 ) literally.
+By inclusion–exclusion on the pinned cluster sums,
+ΨΛN (S1,0 ) + ΨΛN (S2,0 ) − ΨΛN (S1,0 ∪ S2,0 ) = Ψboth
+ΛN (S1,0 , S2,0 ),
+which sums exclusively over clusters (γ1 , . . . , γn ) touching both S1,0 and S2,0 . Every such
+P
+cluster has total plaquette count i |γi | ≥ k. Assuming without loss of generality |S1 | ≤ |S2 |,
+
+−ϵk 2(d−1)t |S | + t|P | , while |Ψ
+Theorem 4.3(3) bounds |Ψboth
+1
+1
+ΛN (S1,0 ∪ S2,0 )| ≤
+ΛN | ≤ e
+8d−11
+a
+b
+max(|a|,|b|)
+|ΨΛN (S1,0 )| + |ΨΛN (S2,0 )|. Applying |e − e | ≤ e
+|a − b| and t|P1 | ≤ (t/ϵ)eϵ|P1 |
+
+2(d−1)t
+bounds the matched-layer difference by e−ϵk 8d−11 |S1 | + ϵt MO1 MO2 .
+Summing the three pieces gives the uniform finite-volume bound for all N ≥ 2R + 2L + 5, which
+transfers unchanged to ω∞ as N → ∞ (Lean: truncated_correlation_limit_transfer).
+Corollary 6.2 (Instantiated Separated Two-Plaquette Wilson Clustering). Let p0 = (0; 0, 1)
+and pz = τz p0 = (z; 0, 1) with ∥z∥∞ ≥ 4, and set O1 (U ) := s(Up0 ), O2 (U ) := s(Upz ) (so
+|S1 | = |S2 | = 4 and ∥O1 ∥∞ = ∥O2 ∥∞ = Ms ). By Lemma 2.6(1), every bridging chain has
+L ≥ ∥z∥∞ − 1 ≥ 3, so (28) holds unconditionally with k = ⌊(∥z∥∞ − 1)/3⌋ ≥ 1.
+
+7
+
+Universal Real-Coupling SU(2) Non-Vacuity Certificates (d =
+2, 3, 4)
+
+To certify that the volume-uniform KP regime is genuinely inhabited away from the trivial free
+point β = 0, we instantiate G = SU(2) in the fundamental 2 × 2 representation, parametrized
+by unit quaternions U = a0 I + i(a1 σ1 + a2 σ2 + a3 σ3 ) with a20 + a21 + a22 + a23 = 1 and s(U ) =
+Re tr(U ) = 2a0 ∈ [−2, 2].
+Theorem 7.1 (Explicit Non-Vacuous SU(2) Strong-Coupling Intervals for All Real β). Fix
+t = ϵ = 1/4. For G = SU(2) with Haar probability measure µ and Wilson plaquette energy
+s(U ) = Re tr(U ):
+1. (Nonconstancy and Haar moments.) |s(U )| ≤ 2 for all U ∈ SU(2), s(I) = 2 ̸= −2 = s(−I),
+so βs(U ) is strictly nonconstant for every
+real β ̸= 0 (Lean: su 2_ wi ls on _e ne rg y_ no
+R
+nc on st an t ). Under Haar measure, SU(2) s(U )2k dµ(U ) = Ck (exact Catalan numbers
+1, 1, 2, 5, 14, . . . ) and all odd moments vanish.
+2. (Elementary rational exponential bounds.) For every real β with |β| < 1,
+|fβ (U )| = eβs(U ) − 1 ≤ e2|β| − 1 =
+
+∞
+X
+(2|β|)k
+k=1
+
+k!
+
+≤
+
+∞
+X
+
+2|β| · |β|k−1 =
+
+k=1
+
+2|β|
+=: ρ(β).
+1 − |β|
+
+1/3840
+1
+1
+33
+17
+Moreover, e1/2 ≤ 1 + 12 + 18 + 48
++ 384
++ 1−1/12
+= 11607
+7040 < 20 < 10 (Lean: ra ti on al _e xp
+
+_h al f_ up pe r ), and e1/4 > 1 + 41 = 54 implies e−1/4 < 45 .
+3. (Certified real coupling intervals.) For every real β ∈ R in the punctured intervals
+0 < |β| ≤
+
+1
+(d = 2),
+125
+
+0 < |β| ≤
+
+1
+(d = 3),
+350
+
+0 < |β| ≤
+
+1
+(d = 4),
+600
+
+(29)
+
+1
+the scalar KP criterion (17) holds with strict positive margin: ρ(β) · 17
+10 ≤ uthr (d, 4 ) =
+1
+4(16d−23) (Lean: su 2_ d2 _k p_ ce rt if ic at e , su 2_ d4 _k p_ ce rt if ic at e over arbitrary linearly ordered fields F , hence literally for all β ∈ R). Consequently, Theorems 5.2
+and 6.1 and Corollary 6.2 hold unconditionally throughout (29).
+
+12
+
+Table 2: Exact zero-float rational SU(2) KP non-vacuity certificates at t = ϵ = 1/4 (e1/2 < 17/10,
+e−1/4 < 4/5) and explicit single-plaquette (|SO | = 4, ∥O∥∞ = 2) Cauchy and two-plaquette
+clustering constants verified in src/exact_verify.py (Suites 3–4).
+d
+
+βmax (d)
+−3
+
+2
+3
+4
+
+1/125 (8.00 × 10 )
+1/350 (2.86 × 10−3 )
+1/600 (1.67 × 10−3 )
+
+107
+
+d = 2 exact A2(m)
+d = 2 Catalan Cm − 14m − 1
+d = 2 v2 bound 16m − 1
+d = 4 exact A4(m)
+d = 4 v2 bound 80m − 1
+d = 4 v1 bound 4225m − 1
+
+uthr (d, 14 )
+
+ρ(βmax )
+
+∆pl SKP
+
+Margin 14 − ∆pl SKP
+
+Gain vs. v1
+
+1/36
+1/100
+1/164
+
+1/62
+2/349
+2/599
+
+85/348
+221/929
+119/545
+
+1/174
+45/3716
+69/2180
+
+800×
+new
+1,667×
+
+106
+105
+
+(b) Non-Vacuous SU(2) KP Coupling Radii
+Certified coupling radius βmax (d)
+
+Rooted plaquette-animal count / bound
+
+(a) Rooted Plaquette Animals Ad(m) vs. Bounds
+
+104
+103
+102
+101
+100
+1
+
+2
+
+3
+
+Polymer size m = |γ| (plaquettes)
+
+10−2
+
+v2 certified βmax (d)
+v1 certified βmax (d)
+
+1/125
+1/350
+
+1/600
+
+10−3
+10−4
+10−5
+
+10−5
+10−6
+
+10−6
+
+d=2
+
+4
+
+d=3
+
+d=4
+
+Figure 1: (a) Exact rooted plaquette-animal counts Ad (m) on Z2 (1, 4, 18, 76) and Z4 (1, 20, 458)
+compared against the Catalan bound Cm−1 D(d)m−1 , the Version 2 elementary power bound
+(4D(d))m−1 (16m−1 , 80m−1 ), and Version 1’s unoptimized bound (4225m−1 in d = 4). (b) Certified non-vacuous SU(2) strong-coupling intervals βmax (d) for d = 2, 3, 4, expanding Version 1’s
+witnesses by 800× (d = 2) and 1,667× (d = 4).
+1/4
+1
+Proof. At t = 14 , uthr (d, 14 ) = (8d−11)+(8d−12)
+= 4(16d−23)
+, giving 1/36 (d = 2), 1/100 (d = 3),
+2|β| 17
+1
+and 1/164 (d = 4). The inequality 1−|β|
+· 10 ≤ 4(16d−23)
+simplifies to (136(16d − 23) + 10)|β| ≤ 10,
+i.e., 1234|β| ≤ 10 (d = 2, satisfied on |β| ≤ 1/125 since 1234 < 1250), 3410|β| ≤ 10 (d = 3,
+satisfied on |β| ≤ 1/350 since 3410 < 3500), and 5586|β| ≤ 10 (d = 4, satisfied on |β| ≤ 1/600
+since 5586 < 6000). Every rational certificate is summarized in Table 2 and Figure 1.
+
+Using the exact rational Taylor upper bound for exp( 4(d−1)t
+8d−11 |SO |) (exponents 4/5 in d = 2
+−1/4
+and 4/7 in d = 4) and e
+< 4/5, Suite 4 of src/exact_verify.py certifies the quantitative
+single-plaquette (|SO | = 4, ∥O∥∞ = 2) Cauchy and two-plaquette clustering bounds in Table 3
+and Figure 2. As a direct analytic cross-check in d = 2 with free boundary conditions (where
+maximal-tree gauge fixing decouples all plaquettes), SymPy exact rational series expansion from
+free (s(U )) = β − 1 β 3 + 1 β 5 − 1 β 7 + O(β 9 ), matching
+the Catalan Haar moments yields EB
+p
+6
+24
+90
+N
+2I2 (2β)/I1 (2β).
+
+8
+
+Formal Verification Architecture, Exact Boundary, and Reproducibility
+
+All code, proofs, tests, exact certificate data, and LaTeX sources are archived publicly under the MIT license at https://github.com/lluiseriksson/lattice-gauge-gibbs-t
+hermolimit-v2. Unlike Version 1’s unprinted 8,460-job external Mathlib repository, Version 2 compiles in seconds using standalone zero-Mathlib Lean 4.36.0 (Init.Grind.Ring and
+
+13
+
+Table 3: Exact certified rational upper bounds (and decimal equivalents) for a single Wilson
+plaquette observable O(U ) = Re tr(Up0 ) (|SO | = 4, ∥O∥∞ = 2) at t = ϵ = 1/4, λ = 4/5 > e−1/4 .
+d
+
+MO upper
+
+∆p0 (q) prefactor
+
+2
+4
+
+19403942
+≈ 4.4511
+4359375
+120535094
+≈ 3.5416
+34034175
+
+155231536
+≈ 21.365
+7265625
+3857123008
+≈ 16.190
+238239225
+
+∆p0 (20)
+< 0.24633
+< 0.18666
+
+(a) Full-Sequence Cauchy & Free-Boundary Modulus
+Δp (q)
+d = 4: Δp (q)
+0
+
+Tolerance 10−2 (reached by q = 40)
+
+0
+
+Certified error modulus Δp (q)
+
+101
+100
+10−1
+10−2
+10−3
+0
+
+10
+
+20
+
+−3
+
+< 2.840 × 10
+< 2.152 × 10−3
+
+8283285233066008
+≈ 87.173
+95020751953125
+29057417771177672
+≈ 53.755
+540551698367625
+
+(b) Infinite-Volume Two-Plaquette Clustering Bound
+
+102
+
+d = 2: C2pl(2) (4/5)k
+
+0
+
+30
+
+Truncated correlation upper bound
+
+d = 2:
+
+C2pl (d) prefactor
+
+∆p0 (40)
+
+40
+
+d = 4: C2pl(4) (4/5)k
+
+101
+100
+10−1
+10−2
+0
+
+Window cutoff q (box side N ≥ 2R + 4q + 5, all parities)
+
+10
+
+20
+
+30
+
+Separation index k = ⌊(‖z‖∞ − 1)/3⌋
+
+40
+
+Figure 2: (a) Certified full-sequence Cauchy and periodic-versus-free error modulus ∆p0 (q) for
+a single SU(2) Wilson plaquette in d = 2 and d = 4 (valid for all even and odd box extents
+N ≥ 2R + 4q + 5), dropping below 10−2 by q = 40. (b) Instantiated infinite-volume two-plaquette
+truncated correlation upper bound C2pl (d) (4/5)k vs. separation index k = ⌊(∥z∥∞ − 1)/3⌋.
+Init.Grind.Ordered only) with strict compiler flags -DwarningAsError=true, zero sorry, zero
+warnings, zero native_decide, and an explicit lean/AuditAxioms.lean script verifying that all
+36 main theorems depend exclusively on the standard axioms [propext, Classical.choice,
+Quot.sound] (with two decidable arithmetic theorems depending on zero axioms).
+
+8.1
+
+Reproduction Commands
+
+Independent verification reproduces all 36 Lean 4.36.0 theorems, the AST zero-float audit, all 4
+exact rational suites, and all 6 pytest checks via:
+cd lean
+lean -DwarningAsError=true -o LatticeGibbsCore.olean LatticeGibbsCore.lean
+LEAN_PATH=. lean -DwarningAsError=true -o LatticeGibbsThermlimit.olean \
+LatticeGibbsThermlimit.lean
+LEAN_PATH=. lean -DwarningAsError=true AuditAxioms.lean
+cd ..
+python src/ast_zero_float_audit.py && python src/exact_verify.py && pytest -W error -v
+
+9
+
+Conclusion
+
+We have delivered a self-contained, transparent, and machine-checked thermodynamic limit
+for local lattice gauge Gibbs states in the strong-coupling Kotecký–Preiss regime across all
+dimensions d ≥ 2, resolving every technical and verifiability objection raised against Version 1 of
+ARR-2026-5SGNYDASRB9V9VF9. By proving strict partition-function positivity Z(S) > 0 purely
+algebraically via Dobrushin induction, eliminating the unexplained +1 activity tilt through exact
+rooted factorial cancellation, establishing full-sequence centered free-boundary convergence across
+all integer box sizes N , instantiating explicit two-plaquette exponential clustering, and certifying
+real-coupling SU(2) non-vacuity intervals 800×–1,667× wider than Version 1 in standalone
+14
+
+Table 4: Exact formalization boundary for Version 2 of ARR-2026-5SGNYDASRB9V9VF9. Every
+claim is tagged by its exact verification layer.
+Mathematical Component
+
+Verification Layer
+
+Exact Artifact / Audit Anchor
+
+Ordered-field Bernoulli &
+geom. sums
+Plaquette degrees (d ≥ 2,
+N ≥ 3 vs. N = 2)
+Free-box bijection, seam sep.
+(all N )
+Zd group action, injectivity,
+chain dist.
+
+Lean 4.36.0
+(zero-Mathlib)
+Lean 4.36.0 + Python
+Suite 1
+Lean 4.36.0 + Python
+Suite 1
+Lean 4.36.0
+
+LatticeGibbsCore.lean (Thms. 1–4)
+
+Catalan bound Ck ≤ 4k &
+animal bound
+Finite Z(S), permutation
+inv., deletion
+Marked cancellation (no bulk
+oracle)
+Dobrushin Z(S) > 0, ratios,
+KP reduction
+SU(2) real-β intervals
+(d = 2, 4), s ̸= const
+Limit axioms, full-seq. free
+box, clustering
+
+Lean 4.36.0 + Python
+Suite 1
+Lean 4.36.0 + Python
+Suite 2
+Lean 4.36.0 + Python
+Suite 2
+Lean 4.36.0 + Python
+Suite 2
+Lean 4.36.0 + Python
+Suite 3
+Lean 4.36.0 + Python
+Suite 4
+
+Haar Fubini, Penrose
+log Z = Φ, R-compl.
+
+Self-contained analytic
+proofs
+
+plaquetteClosedDegree_eq,
+torus_opposite_edge_distinct_iff
+box_card_eq_N, box_injective_mod_N,
+box_seam_separation
+window_injective_diam,
+zd_translation_group_laws,
+separated_plaquette_chain_lower_bound
+catalan_le_four_pow,
+plaquette_animal_bound_le_pow
+polymerZ_eq_sum_compatible,
+polymerZ_perm_invariant, polymerZ_delete_any
+gibbs_marked_cancellation;
+Ebrute = Emarked = 266173
+219194
+dobrushin_strict_pos_and_ratio,
+kp_implies_dobrushin_rational
+su2_d2_kp_certificate, su2_d4_kp_certificate,
+su2_wilson_energy_nonconstant
+tendsTo_unique_and_state_axioms,
+full_sequence_free_boundary_limit,
+truncated_correlation_limit_transfer
+Sections 3–5 (classical real/complex analysis [7, 5, 9])
+
+zero-Mathlib Lean 4.36.0 and zero-float Python/SymPy, the complete fixed-lattice pipeline is
+now independently auditable from first principles.
+
+References
+[1] Roland L. Dobrushin. Estimates of semi-invariants for the Ising model at low temperatures.
+In Topics in Statistical and Theoretical Physics, volume 177 of American Mathematical
+Society Translations, Series 2, pages 59–81. American Mathematical Society, 1996.
+[2] Lluis Eriksson. Frobenius–Schur RP2 selection rules, calibration-dual Wilson area laws,
+Z2 -parity glueball splitting, and two-species Kotecký–Preiss convergence for 4d d4 lattice
+Yang–Mills. AIRR.SCIENCE Record ARR-2026-4J58MGMZPX8F9AQ0, https://airr.scien
+ce/papers/ARR-2026-4J58MGMZPX8F9AQ0/, 2026.
+[3] Lluis Eriksson. A machine-checked thermodynamic limit for local lattice gauge Gibbs
+states (version 1). AIRR.SCIENCE Record ARR-2026-5SGNYDASRB9V9VF9 (v1), https:
+//airr.science/papers/ARR-2026-5SGNYDASRB9V9VF9/, 2026.
+[4] Lluis Eriksson. Universal non-Abelian k3,3 homotopy locking, Gr2,4 bivector-plane perfectsquare t3 Agmon bounds, and d4 k4 -tetrahedron vs. Z4 3-cube Kotecký–Preiss polymer
+convergence. AIRR.SCIENCE Record ARR-2026-5XA0P26A4E98CV2W, https://airr.sci
+ence/papers/ARR-2026-5XA0P26A4E98CV2W/, 2026.
+[5] Roman Kotecký and David Preiss. Cluster expansion for abstract polymer models. Communications in Mathematical Physics, 103(3):491–498, 1986.
+[6] Konrad Osterwalder and Erhard Seiler. Gauge field theories on a lattice. Annals of Physics,
+110(2):440–471, 1978.
+15
+
+[7] Oliver Penrose. Convergence of fugacity expansions for classical systems. In Thor A. Bak,
+editor, Statistical Mechanics: Foundations and Applications, pages 101–109. W. A. Benjamin,
+1967.
+[8] Alexander D. Scott and Alan D. Sokal. The repulsive lattice gas, the independent-set
+polynomial, and the Lovász local lemma. Journal of Statistical Physics, 118(5–6):1151–1261,
+2005.
+[9] Daniel Ueltschi. Cluster expansions and correlation functions. Moscow Mathematical Journal,
+4(2):511–522, 2004.
+
+16
+
+
