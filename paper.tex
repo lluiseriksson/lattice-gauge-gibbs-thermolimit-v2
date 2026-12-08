@@ -1,0 +1,572 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.45cm,left=2.65cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow,tabularx}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+\newcommand{\lthm}[1]{\texttt{\nolinkurl{#1}}}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\SU}{\mathrm{SU}}
+\newcommand{\tr}{\mathrm{tr}}
+\newcommand{\RePart}{\mathrm{Re}}
+\newcommand{\diam}{\mathrm{diam}_\infty}
+\newcommand{\Plaq}{\mathcal{P}}
+\newcommand{\Mark}{\mathcal{M}}
+\newcommand{\Incomp}{\mathcal{I}}
+\newcommand{\Far}{\mathrm{far}}
+\newcommand{\Seam}{\mathrm{seam}}
+\newcommand{\Per}{\mathrm{per}}
+\newcommand{\Free}{\mathrm{free}}
+\newcommand{\KP}{\mathrm{KP}}
+
+\title{\textbf{A Machine-Checked Thermodynamic Limit for Local Lattice Gauge Gibbs States:\\
+Algebraic Dobrushin Positivity, Exact Marked Cancellation, Full-Sequence Free-Boundary Convergence, and Non-Vacuous $\mathrm{SU}(2)$ Intervals}}
+
+\author{Lluis Eriksson\\[3pt]
+\normalsize Independent Researcher, \"Ostersund, Sweden\\
+\normalsize \texttt{editor@airr.science}}
+
+\date{December 8, 2026 \quad (\texttt{ARR-2026-5SGNYDASRB9V9VF9}, Version 2)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish a completely self-contained, machine-checked thermodynamic limit for bounded local Gibbs expectations in $d$-dimensional ($d \ge 2$) lattice gauge theory within a volume-uniform Koteck\'y--Preiss strong-coupling regime. This Version~2 upgrade of \texttt{ARR-2026-5SGNYDASRB9V9VF9} resolves all formalization, geometric, and verifiability gaps of Version~1 by replacing unprinted external dependencies with full self-contained proofs, a standalone zero-Mathlib Lean~4.36.0 formalization (37 audited theorems), and an AST-audited zero-float exact rational Python/SymPy verification suite (6/6 \texttt{pytest -W error}). Specifically, we deliver seven concrete advances: (i)~explicit lattice plaquette geometry for $d \ge 2$ and torus side lengths $N \ge 3$ proving exact closed edge-sharing degree $\Delta_{\mathrm{pl}}(d) = 8d - 11$, open adjacency degree $D(d) = 8d - 12$, an explicit $N=2$ wraparound collision counterexample, and an elementary Catalan rooted plaquette-animal bound $A_d(m) \le C_{m-1} D(d)^{m-1} \le (4D(d))^{m-1}$ (bases $16$ in $d=2$ and $80$ in $d=4$); (ii)~signed $\Z^d$-coordinate local observables with explicit wraparound-injectivity threshold $N > \diam(S_O)$ and a literal additive $\Z^d$ group action including inverses; (iii)~exact finite-volume marked factorization and algebraic far-gas cancellation prior to any analytic estimate, paired with a purely algebraic Dobrushin inductive proof of strict partition-function positivity $Z(\Gamma) > 0$ and uniform two-sided deletion ratios even for signed real activities, plus a zero-loss rational Koteck\'y--Preiss reduction; (iv)~a self-contained Penrose tree-graph pinned cluster bound eliminating Version~1's unexplained $+1$ activity tilt via exact factorial cancellation $n/n! = 1/(n-1)!$, producing a closed-form volume-uniform Cauchy modulus $\Delta_O(q)$ decaying exponentially as $(4/5)^q$; (v)~a rigorous bijection proof equating seam-deleted periodic tori with genuine independent free-boundary boxes $B_N = [-\lfloor(N-1)/2\rfloor, \lfloor N/2\rfloor]^d$ for \emph{all} integer extents $N \ge 2R(S_O) + 9$ (both even and odd parities, no skipped subsequences), yielding full-sequence convergence $E_N^{\Free}(O) \to \omega_\infty(O)$; (vi)~general exponential clustering for arbitrary separated local observables, instantiated explicitly on two translated Wilson plaquettes $p_0$ and $\tau_z p_0$; and (vii)~universal ordered-field non-vacuity certificates valid for every real $\beta$ in $0 < |\beta| \le 1/125$ ($d=2$), $0 < |\beta| \le 1/350$ ($d=3$), and $0 < |\beta| \le 1/600$ ($d=4$) for $\SU(2)$ Wilson theory---expanding Version~1's intervals by $800\times$ ($d=2$) and $1{,}667\times$ ($d=4$). We explicitly disclaim continuum limits, Osterwalder--Schrader reconstruction, $C^*$-algebraic states, arbitrary boundary conditions, and progress on the 4D continuum Yang--Mills mass-gap problem.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Mathematical Physics; lattice gauge theory; Wilson action; thermodynamic limit; Koteck\'y--Preiss cluster expansion; Dobrushin polymer positivity; Lean~4; formal verification.
+
+\section{Introduction and Version 1 \texorpdfstring{$\to$}{to} Version 2 Resolution}\label{sec:intro}
+
+Strong-coupling cluster expansions provide the classical constructive framework for proving the existence, uniqueness, translation invariance, and exponential decay of truncated correlations for infinite-volume lattice gauge Gibbs states~\cite{OsterwalderSeiler1978,KoteckyPreiss1986,Ueltschi2004}. Because both the unnormalized expectation $\int O(U) e^{\beta S_\Lambda(U)} d\mu(U)$ and the partition function $Z_\Lambda = \int e^{\beta S_\Lambda(U)} d\mu(U)$ grow exponentially with the lattice volume $|\Lambda|$, any rigorous thermodynamic-limit proof must cancel the extensive far-gas contribution algebraically before applying cluster-tail bounds.
+
+Version~1 of this record (\texttt{ARR-2026-5SGNYDASRB9V9VF9}~\cite{Eriksson2026V1}) outlined a formal-verification interface for this thermodynamic limit in Lean~4, emphasizing four disciplined design rules: rejecting circular free-bulk oracles, transporting local observables via $\Z^d$ coordinate charts rather than global torus maps, tracking rooted combinatorial multiplicities explicitly, and proving non-vacuity away from $\beta = 0$. However, Version~1 functioned as a 7-page executive summary of an external private Mathlib checkout without self-contained definitions, proofs, Lean source files, or a public repository, and contained several technical omissions:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item The lattice dimension $d \ge 2$ and minimum torus side length $N \ge 3$ (needed to prevent opposite-edge wraparound collisions) were left unstated.
+  \item Mayer--Ursell logarithm inversion was applied to signed Mayer activities $f_\beta(U_p) = e^{\beta s(U_p)} - 1$ without proving $Z(\Gamma) > 0$ or establishing the convergence domain in the manuscript.
+  \item Rooted reindexing claimed $(n+1)/(n+1)! = 1/n!$ yet mysteriously demanded an extra $+1$ activity tilt ($t + \epsilon + 1$) with no combinatorial derivation.
+  \item The free-boundary volume index (``threshold plus $q$'') conflated a $q$-indexed cofinal subsequence with the complete volume sequence $N \mapsto E_N^{\Free}(O)$ and did not prove that deleting seam-crossing plaquettes on a torus equals integrating over an independent free-boundary box.
+  \item The wraparound-injectivity threshold for $\Z^d$-coordinate local observables was omitted, the two-plaquette clustering bridge left its separation hypotheses uninstantiated, and the $\SU(2)$ non-vacuity witnesses used unoptimized animal constants ($1089$ in $d=2$, $4225$ in $d=4$) giving tiny intervals ($10^{-5}$, $10^{-6}$) while ambiguously referring to ``rational'' versus ``real'' $\beta$.
+\end{enumerate}
+
+This Version~2 manuscript replaces Version~1 with a completely self-contained mathematical paper, accompanied by a public MIT-licensed verification repository (\url{https://github.com/lluiseriksson/lattice-gauge-gibbs-thermolimit-v2}) containing a standalone zero-Mathlib Lean~4.36.0 formalization (37 audited theorems under \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{native\_decide}, axioms strictly within \texttt{[propext, Classical.choice, Quot.sound]}) and an AST-audited zero-float exact rational Python/SymPy suite (4 computational suites, 6/6 \texttt{pytest -W error} tests). It sits alongside companion sovereign AIRR.SCIENCE studies of Koteck\'y--Preiss polymer convergence on 4D hypercubic and $D_4$ lattices~\cite{Eriksson2026D4KP,Eriksson2026HomotopyKP}.
+
+\begin{remark}[Strict Scope Boundary]\label{rem:scope}
+The results proved here are strictly fixed-lattice, strong-coupling statements at finite coupling $|\beta| \le \beta_{\max}(d)$ on $\Z^d$ ($d \ge 2$). We do \emph{not} claim: (a)~a continuum or lattice-spacing limit $a \to 0$; (b)~Osterwalder--Schrader reflection positivity or Wightman reconstruction; (c)~a $C^*$-algebraic completion or $C^*$-state; (d)~uniqueness across arbitrary boundary conditions beyond periodic tori $\Lambda_N$ and the centered free-boundary boxes $B_N$; or (e)~any progress toward the 4D continuum Yang--Mills existence and mass-gap problem. Moreover, Table~\ref{tab:boundary} explicitly delineates which statements are machine-checked directly in zero-Mathlib Lean~4.36.0 and which analytic bridges (Haar measure factorization, Penrose tree-graph convergence, and completeness of $\R$) are proved self-contained in the text.
+\end{remark}
+
+\section{Lattice Plaquette Geometry (\texorpdfstring{$d \ge 2$, $N \ge 3$}{d >= 2, N >= 3}) and Signed \texorpdfstring{$\Z^d$}{Zd} Observables}\label{sec:geometry}
+
+Fix a spatial dimension $d \ge 2$. Let $\{e_0, \dots, e_{d-1}\}$ denote the standard basis of $\Z^d$.
+An oriented edge of $\Z^d$ is a pair $e = (x, \mu) \in \Z^d \times \{0, \dots, d-1\}$ connecting $x$ to $x + e_\mu$.
+A plaquette of $\Z^d$ is a triple $p = (x; \mu, \nu)$ with $x \in \Z^d$ and $0 \le \mu < \nu < d$, whose four boundary edges are
+\begin{equation}\label{eq:plaq-edges}
+  E(p) := \big\{(x, \mu),\; (x + e_\mu, \nu),\; (x + e_\nu, \mu),\; (x, \nu)\big\}.
+\end{equation}
+For any integer $N \ge 1$, let $\Lambda_N := (\Z/N\Z)^d$ be the periodic $d$-torus with quotient projection $\pi_N : \Z^d \to \Lambda_N$ defined coordinatewise by $\pi_N(x)_j = x_j \bmod N$. Let $E(\Lambda_N) := \Lambda_N \times \{0, \dots, d-1\}$ and $\Plaq(\Lambda_N) := \Lambda_N \times \{(\mu,\nu) : 0 \le \mu < \nu < d\}$.
+
+\begin{proposition}[Exact Edge-Sharing Degree and $N \ge 3$ Sharpness]\label{prop:plaq-degree}
+Fix $d \ge 2$. On $\Z^d$, and on $\Lambda_N$ for every $N \ge 3$:
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item Every vertex anchors exactly $\binom{d}{2} = d(d-1)/2$ plaquettes, and every oriented edge belongs to exactly $2(d-1)$ plaquettes.
+  \item No two distinct plaquettes share more than one edge. In particular, the closed edge-sharing neighborhood $\{q : E(q) \cap E(p) \neq \emptyset\}$ of any plaquette $p$ has exact cardinality
+  \begin{equation}\label{eq:plaq-deg}
+    \Delta_{\mathrm{pl}}(d) = 1 + 4\big(2(d-1)-1\big) = 8d - 11,
+  \end{equation}
+  and the open edge-sharing adjacency degree is $D(d) := \Delta_{\mathrm{pl}}(d) - 1 = 8d - 12$.
+  \item The threshold $N \ge 3$ is sharp: at $N = 2$, opposite edges $(x,\mu)$ and $(x+e_\nu,\mu)$ satisfy $+1 \equiv -1 \pmod 2$, so two distinct plaquettes share both opposite edges and the closed degree drops below $8d-11$ (specifically $3 < 5$ in $d=2$ and $11 < 13$ in $d=3$).
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Each oriented edge $e = (y, \rho)$ lies in two plaquettes for each transverse direction $\sigma \neq \rho$: $(y; \min(\rho,\sigma), \max(\rho,\sigma))$ and $(y - e_\sigma; \min(\rho,\sigma), \max(\rho,\sigma))$, giving $2(d-1)$ incident plaquettes (hence $2d-3$ other plaquettes). To see that no two distinct plaquettes share two edges when $N \ge 3$: two perpendicular edges of $p = (x;\mu,\nu)$ uniquely fix the plane $\{\mu,\nu\}$ and basepoint $x$; two parallel opposite edges $(x,\mu)$ and $(x+e_\nu,\mu)$ are separated by $+e_\nu$, and since $(+1) - (-1) = 2 \not\equiv 0 \pmod N$ for all $N \ge 3$ (whereas $2 \equiv 0 \pmod 2$), no second plaquette $(x-e_\nu;\mu,\nu)$ shares $(x+e_\nu,\mu)$. Thus the four sets of $2d-3$ neighbors across the four edges of $p$ are pairwise disjoint, yielding $\Delta_{\mathrm{pl}}(d) = 1 + 4(2d-3) = 8d-11$.
+\end{proof}
+
+In physical dimensions, $\Delta_{\mathrm{pl}}(2) = 5$, $D(2) = 4$, $\Delta_{\mathrm{pl}}(3) = 13$, $D(3) = 12$, and $\Delta_{\mathrm{pl}}(4) = 21$, $D(4) = 20$. (Machine-checked in Lean~4.36.0 as \lthm{plaquetteClosedDegree_eq}, \lthm{plaquette_degrees_d2_d4}, and \lthm{torus_opposite_edge_distinct_iff}; corroborated on explicit tori in Suite~1.)
+
+\begin{definition}[Centered Free-Boundary Box $B_N$ for All Parities]\label{def:free-box}
+For every integer $N \ge 3$, define the centered integer interval
+\begin{equation}\label{eq:box-interval}
+  I_N := \big[-\ell(N),\, h(N)\big] \cap \Z, \qquad \ell(N) := \left\lfloor \frac{N-1}{2} \right\rfloor,\quad h(N) := \left\lfloor \frac{N}{2} \right\rfloor,
+\end{equation}
+and the centered free-boundary box $B_N$ with vertex set $V(B_N) := I_N^d \subset \Z^d$, interior edge set
+\[
+  E(B_N) := \{(x,\mu) : x \in V(B_N),\; x + e_\mu \in V(B_N)\},
+\]
+and interior plaquette set $\Plaq(B_N) := \{p = (x;\mu,\nu) : E(p) \subseteq E(B_N)\}$.
+\end{definition}
+
+\begin{lemma}[Fundamental-Domain Bijection and Seam Disjointness]\label{lem:free-box-bijection}
+For every integer $N \ge 3$ (both even and odd):
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item $|I_N| = h(N) + \ell(N) + 1 = N$, and the restriction $\iota_N := \pi_N|_{V(B_N)} : V(B_N) \xrightarrow{\sim} \Lambda_N$ is a bijection.
+  \item The induced edge map $\iota_N : E(B_N) \hookrightarrow E(\Lambda_N)$ is injective, with exact complement
+  \[
+    E_{\Seam}(\Lambda_N) := \{(\iota_N(x), \mu) : x \in V(B_N),\; x_\mu = h(N)\}.
+  \]
+  No two distinct edges on opposite faces of $B_N$ are identified in $\Lambda_N$.
+  \item A torus plaquette $p \in \Plaq(\Lambda_N)$ belongs to $\iota_N(\Plaq(B_N))$ if and only if $E(p) \cap E_{\Seam}(\Lambda_N) = \emptyset$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Since $\lfloor N/2 \rfloor + \lfloor (N-1)/2 \rfloor = N - 1$ for every $N \ge 1$ regardless of parity, $|I_N| = N$. If $a, b \in I_N$ satisfy $a \equiv b \pmod N$, then $|a - b| \le h(N) + \ell(N) = N - 1 < N$, forcing $a = b$; hence $\iota_N$ is bijective on vertices (Lean: \lthm{box_card_eq_N}, \lthm{box_injective_mod_N}). Because $\iota_N$ is bijective on vertices, an oriented edge $(x,\mu)$ of $B_N$ (which has $x_\mu < h(N)$) maps to $(\iota_N(x), \mu)$ injectively, and the two opposite faces $x_\mu = -\ell(N)$ and $x_\mu = h(N)$ differ by $N - 1 \not\equiv 0 \pmod N$ so they are distinct vertices in $\Lambda_N$. The remaining edges of $\Lambda_N$ are precisely $E_{\Seam}(\Lambda_N)$ where $x_\mu = h(N)$ wraps to $-\ell(N)$. A plaquette uses no seam edge iff all four of its vertices lie in $V(B_N)$ with no coordinate stepping from $h(N)$ to $-\ell(N)$, which is precisely $\iota_N(\Plaq(B_N))$.
+\end{proof}
+
+\begin{definition}[Signed $\Z^d$-Coordinate Local Observables and $\Z^d$ Action]\label{def:local-obs}
+Fix a second-countable compact Hausdorff gauge group $G$ (e.g., any compact Lie group such as $\SU(2)$) with normalized Borel Haar probability measure $\mu$, so product Borel $\sigma$-algebras coincide with finite-product $\sigma$-algebras and Fubini's theorem applies unconditionally. A \emph{signed-coordinate local observable} is a pair $O = (S_O, F_O)$ consisting of a finite non-empty edge support $S_O \subset \Z^d \times \{0,\dots,d-1\}$ and a bounded Borel-measurable function $F_O : G^{S_O} \to \R$ with $\|O\|_\infty := \sup_{u \in G^{S_O}} |F_O(u)| < \infty$. Define its support diameter and bounding radius by
+\[
+  \diam(S_O) := \max_{(x,\mu),(y,\nu) \in S_O} \|x - y\|_\infty, \qquad
+  R(S_O) := \max_{(x,\mu) \in S_O} \|x\|_\infty.
+\]
+For every $z \in \Z^d$, the additive translation $\tau_z O := (\tau_z S_O, F_O \circ \tau_{-z}^*)$ shifts every edge $(x,\mu) \in S_O$ to $(x+z,\mu)$. For any $N \ge 1$, the periodic realization $O^{(N)} : G^{E(\Lambda_N)} \to \R$ is defined unconditionally by $O^{(N)}(U) := F_O\big((U_{\pi_N(e)})_{e \in S_O}\big)$.
+\end{definition}
+
+\begin{proposition}[Wraparound Injectivity and $\Z^d$ Group Action]\label{prop:zd-action}
+For every local observable $O = (S_O, F_O)$ and all $z, w \in \Z^d$:
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item $\tau_0 O = O$, $\tau_z(\tau_w O) = \tau_{z+w} O$, $\tau_{-z}(\tau_z O) = O$, $|\tau_z S_O| = |S_O|$, and $\diam(\tau_z S_O) = \diam(S_O)$ (genuine additive $\Z^d$ group action, including exact inverses; Lean: \lthm{zd_translation_group_laws}).
+  \item For every $N > \diam(S_O)$, the projection $\pi_N$ is strictly injective on $S_O$, so all edges of $S_O$ embed into distinct torus edges without wraparound self-collision (Lean: \lthm{window_injective_diam}).
+  \item For every $N \ge 2R(S_O) + 3$, $S_O \subseteq E(B_N)$ embeds injectively into the centered free-boundary box edge set $E(B_N)$, strictly disjoint from all seam edges $E_{\Seam}(\Lambda_N)$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Item~(1) is immediate coordinatewise addition in $\Z^d$. For (2), if $(x,\mu), (y,\mu) \in S_O$ satisfy $\pi_N(x) = \pi_N(y)$, then $|x_j - y_j| \le \diam(S_O) < N$ and $N \mid (x_j - y_j)$, forcing $x_j = y_j$ for all $j$. For (3), every $(x,\mu) \in S_O$ has vertices in $[-(R(S_O)), R(S_O)+1]^d \subseteq [-\ell(N), h(N)]^d$ once $\ell(N) \ge R(S_O) + 1$, i.e., $N \ge 2R(S_O) + 3$.
+\end{proof}
+
+\begin{lemma}[Plaquette Adjacency Step and Rooted Animal Bound]\label{lem:animals}
+Fix $d \ge 2$.
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item If two plaquettes $p = (x;\mu,\nu)$ and $p' = (x';\mu',\nu')$ on $\Z^d$ share an edge $e = (y,\rho)$, then $\|x - x'\|_\infty \le 1$. Consequently, any connected chain of $m \ge 1$ edge-adjacent plaquettes touching both $p_0 = (0; 0,1)$ and $\tau_z p_0 = (z; 0,1)$ satisfies $m \ge \|z\|_\infty - 1$ (Lean: \lthm{plaquette_step_linf_le_one}, \lthm{separated_plaquette_chain_lower_bound}).
+  \item Let $A_d(m)$ denote the number of connected plaquette subsets (plaquette animals) of cardinality $m \ge 1$ containing a fixed root plaquette $p_0$ in any subgraph of $\Z^d$ or $\Lambda_N$ ($N \ge 3$). Let $C_k = \frac{1}{k+1}\binom{2k}{k}$ be the $k$-th Catalan number. Then
+  \begin{equation}\label{eq:animal-bound}
+    A_d(m) \le C_{m-1}\, D(d)^{m-1} \le \big(4 D(d)\big)^{m-1} = (32d - 48)^{m-1},
+  \end{equation}
+  giving explicit bases $4D(2) = 16$ in $d=2$ and $4D(4) = 80$ in $d=4$ (Lean: \lthm{catalan_le_four_pow}, \lthm{plaquette_animal_bound_le_pow}).
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For (1), any shared edge $e = (y,\rho) \in E(p) \cap E(p')$ satisfies $x_j \le y_j \le x_j + 1$ and $x'_j \le y_j \le x'_j + 1$ for every coordinate $j$, so $|x_j - x'_j| \le 1$. Any plaquette touching $p_0$ has basepoint within $\ell_\infty$-distance $1$ of $0$, and any plaquette touching $\tau_z p_0$ has basepoint within $1$ of $z$; an $m$-plaquette chain has $m-1$ adjacency steps, so $\|z\|_\infty \le 1 + (m-1) + 1 = m + 1$.
+For (2), fix a deterministic ordering of the at most $D(d)$ edge-adjacent neighbors of each plaquette. Choose a spanning tree $T$ of any connected animal $\gamma$ of size $m$ rooted at $p_0$, and perform a depth-first Euler tour of $T$. The tour consists of $m-1$ forward (``up'') steps to unvisited children and $m-1$ backtrack (``down'') steps to the parent, encoding a valid Dyck word of semilength $m-1$ ($C_{m-1}$ choices) together with at most $D(d)$ neighbor-index labels at each of the $m-1$ forward steps ($D(d)^{m-1}$ choices). Since the root $p_0$ is fixed, this encoding uniquely reconstructs $T$ and hence $\gamma$, yielding $A_d(m) \le C_{m-1} D(d)^{m-1}$. Finally, the recurrence $(k+2) C_{k+1} = 2(2k+1) C_k \le 4(k+2) C_k$ gives $C_{k+1} \le 4 C_k$, hence $C_{m-1} \le 4^{m-1}$ by induction.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Exact torus plaquette degrees ($N \ge 3$ vs.\ $N=2$ wraparound collision) and rooted plaquette-animal counts $A_d(m)$ compared against the Catalan bound $C_{m-1}D(d)^{m-1}$, the Version~2 elementary power bound $(4D(d))^{m-1}$, and Version~1's unoptimized $(16d+1)^{2(m-1)}$ bound. All entries are exact integers verified in \texttt{src/exact\_verify.py} (Suite~1).}
+\label{tab:animals}
+\small
+\begin{tabular}{@{}ccccccr@{}}
+\toprule
+$d$ & $\Delta_{\mathrm{pl}}(d)$ ($N \ge 3$) & $\Delta_{\mathrm{pl}}$ ($N=2$) & $m$ & Exact $A_d(m)$ & $C_{m-1} D(d)^{m-1}$ & $(4D(d))^{m-1}$ (v2) vs.\ v1 \\
+\midrule
+2 & 5  & 3  & 1 & 1   & 1   & $1$ vs.\ $1$ \\
+2 & 5  & 3  & 2 & 4   & 4   & $16$ vs.\ $1{,}089$ \\
+2 & 5  & 3  & 3 & 18  & 32  & $256$ vs.\ $1{,}185{,}921$ \\
+2 & 5  & 3  & 4 & 76  & 320 & $4{,}096$ vs.\ $1.29 \times 10^9$ \\
+\midrule
+4 & 21 & --- & 1 & 1   & 1   & $1$ vs.\ $1$ \\
+4 & 21 & --- & 2 & 20  & 20  & $80$ vs.\ $4{,}225$ \\
+4 & 21 & --- & 3 & 458 & 800 & $6{,}400$ vs.\ $1.79 \times 10^7$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Exact Marked Factorization and Algebraic Dobrushin Positivity}\label{sec:polymers}
+
+Let $\Lambda$ be either the periodic torus $\Lambda_N$ ($N \ge 3$) or the centered free-boundary box $B_N$ ($N \ge 3$), with edge set $E_\Lambda$ and plaquette set $\Plaq_\Lambda$. Let $s : G \to \R$ be a bounded measurable class function with $|s(g)| \le M_s$ (for $\SU(2)$ in the fundamental representation, $s(U) = \RePart\,\tr(U)$ and $M_s = 2$). For any gauge configuration $U \in G^{E_\Lambda}$ and plaquette $p = (x;\mu,\nu)$, let $U_p := U_{(x,\mu)} U_{(x+e_\mu,\nu)} U_{(x+e_\nu,\mu)}^{-1} U_{(x,\nu)}^{-1}$ be its oriented holonomy. For real coupling $\beta \in \R$ and any local observable $O$ realized on $G^{E_\Lambda}$, the genuine normalized finite-volume Gibbs expectation is
+\begin{equation}\label{eq:gibbs-def}
+  E_\Lambda(O) := \frac{1}{Z_\Lambda} \int_{G^{E_\Lambda}} O(U) \prod_{p \in \Plaq_\Lambda} e^{\beta s(U_p)} \, d\mu^{\otimes E_\Lambda}(U), \qquad
+  Z_\Lambda := \int_{G^{E_\Lambda}} \prod_{p \in \Plaq_\Lambda} e^{\beta s(U_p)} \, d\mu^{\otimes E_\Lambda}(U).
+\end{equation}
+Because $e^{\beta s(U_p)} \ge e^{-|\beta| M_s} > 0$, the physical partition function satisfies $Z_\Lambda \ge e^{-|\beta| M_s |\Plaq_\Lambda|} > 0$ unconditionally.
+
+\subsection{Exact One-Volume Marked Expansion and Far-Gas Cancellation}
+
+Set the Mayer plaquette factor $f_\beta(U_p) := e^{\beta s(U_p)} - 1$. Expanding $\prod_{p \in \Plaq_\Lambda}(1 + f_\beta(U_p)) = \sum_{P \subseteq \Plaq_\Lambda} \prod_{p \in P} f_\beta(U_p)$ decomposes each plaquette subset $P$ uniquely into its connected components $\gamma_1, \dots, \gamma_r$ in the edge-sharing plaquette graph. Let $\Gamma_\Lambda$ be the finite set of all non-empty connected plaquette polymers $\gamma \subseteq \Plaq_\Lambda$. Two polymers $\gamma, \gamma' \in \Gamma_\Lambda$ are \emph{incompatible}, written $\gamma \not\sim \gamma'$, if $E(\gamma) \cap E(\gamma') \neq \emptyset$ (note $\gamma \not\sim \gamma$ reflexively); otherwise they are compatible ($\gamma \sim \gamma'$). Define the polymer activity
+\begin{equation}\label{eq:polymer-activity}
+  z(\gamma) := \int_{G^{E(\gamma)}} \prod_{p \in \gamma} f_\beta(U_p) \, d\mu^{\otimes E(\gamma)}(U) \in \R.
+\end{equation}
+Because pairwise compatible polymers $\gamma_1, \dots, \gamma_r$ have pairwise disjoint edge sets and $\mu$ is a probability measure ($\int_G 1\,d\mu = 1$), Fubini's theorem factorizes the integral over $G^{E_\Lambda}$ literally:
+\begin{equation}\label{eq:polymer-Z}
+  Z_\Lambda = Z(\Gamma_\Lambda) := \sum_{\substack{I \subseteq \Gamma_\Lambda \\ \text{pairwise compatible}}} \prod_{\gamma \in I} z(\gamma).
+\end{equation}
+
+Now let $O$ have finite edge support $S_O \subseteq E_\Lambda$. For any plaquette subset $P \subseteq \Plaq_\Lambda$, partition its connected components into $P_0 \in \Mark_\Lambda(S_O)$ (the union of all connected components intersecting $S_O$, possibly $P_0 = \emptyset$) and a pairwise-compatible family $I_{\Far}$ of polymers in
+\[
+  \Gamma_\Lambda^{\Far}(S_O, P_0) := \big\{\gamma \in \Gamma_\Lambda : E(\gamma) \cap (S_O \cup E(P_0)) = \emptyset\big\}.
+\]
+Since $S_O \cup E(P_0)$ is disjoint from $\bigcup_{\gamma \in I_{\Far}} E(\gamma)$, Fubini factorization gives the exact finite algebraic identity (zero approximations and zero bulk oracle; Lean: \lthm{gibbs_marked_cancellation}):
+\begin{equation}\label{eq:marked-cancellation}
+  E_\Lambda(O) = \sum_{P_0 \in \Mark_\Lambda(S_O)} \alpha_\Lambda(O, P_0) \cdot \frac{Z\big(\Gamma_\Lambda^{\Far}(S_O, P_0)\big)}{Z(\Gamma_\Lambda)},
+\end{equation}
+where $\alpha_\Lambda(O, P_0) := \int_{G^{S_O \cup E(P_0)}} O(U) \prod_{p \in P_0} f_\beta(U_p) \, d\mu(U)$.
+Moreover, by Lemma~\ref{lem:free-box-bijection}, for the periodic torus $\Lambda_N$ and centered free box $B_N$ ($N \ge 2R(S_O) + 3$), integrating out the unused seam edges $E_{\Seam}(\Lambda_N)$ under $\mu^{\otimes E(\Lambda_N)} = \mu^{\otimes E(B_N)} \otimes \mu^{\otimes E_{\Seam}(\Lambda_N)}$ gives factor $1$. Therefore:
+\begin{align}\label{eq:free-restriction-exact}
+  \Gamma_{B_N} &= \big\{\gamma \in \Gamma_{\Lambda_N} : E(\gamma) \cap E_{\Seam}(\Lambda_N) = \emptyset\big\}, \nonumber\\
+  E_{B_N}^{\Free}(O) &= \sum_{P_0 \in \Mark_{B_N}(S_O)} \alpha_{B_N}(O, P_0) \cdot \frac{Z\big(\Gamma_{B_N}^{\Far}(S_O, P_0)\big)}{Z(\Gamma_{B_N})},
+\end{align}
+establishing literally that the genuine independent free-boundary expectation equals the seam-deleted polymer restriction (resolving Version~1's seam-equivalence gap).
+
+\subsection{Purely Algebraic Dobrushin Positivity for Signed Polymer Activities}
+
+Although $Z(\Gamma_\Lambda) > 0$ follows directly from the physical Boltzmann weight, an arbitrary restricted polymer subset $S \subseteq \Gamma_\Lambda$ (such as $\Gamma_\Lambda^{\Far}(S_O, P_0)$ or intermediate deletion subsets) need not correspond to a positive Boltzmann product once the activities $z(\gamma)$ can be \emph{negative} (since $f_\beta(U_p) = e^{\beta s(U_p)} - 1$ changes sign on $\SU(2)$). Before applying Mayer--Ursell logarithms to $Z(S)$, one must prove $Z(S) > 0$ for every subset $S \subseteq \Gamma_\Lambda$. We prove this purely algebraically over any linearly ordered field $F$ via Dobrushin's inductive ratio method~\cite{Dobrushin1996,ScottSokal2005}.
+
+\begin{theorem}[Algebraic Dobrushin Strict Positivity and Uniform Ratio Bounds]\label{thm:dobrushin}
+Let $F$ be any linearly ordered field, let $U$ be a finite set of polymers with symmetric reflexive incompatibility $\not\sim$, and let $z : U \to F$ be arbitrary (possibly signed) activities. Suppose there exist weights $r : U \to F$ with $0 \le r(\gamma) < 1$ satisfying
+\begin{equation}\label{eq:dobrushin-cond}
+  |z(\gamma)| \le r(\gamma) \prod_{\substack{\gamma' \in U,\, \gamma' \neq \gamma \\ \gamma' \not\sim \gamma}} \big(1 - r(\gamma')\big) \qquad \forall \gamma \in U.
+\end{equation}
+Then for \emph{every} subset $S \subseteq U$:
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item $Z(S) > 0$ (strict positivity and nonvanishing even for signed activities);
+  \item for every $\gamma \in S$,
+  \begin{equation}\label{eq:dob-one-step}
+    \big(1 - r(\gamma)\big) Z(S \setminus \{\gamma\}) \le Z(S) \le \big(1 + r(\gamma)\big) Z(S \setminus \{\gamma\}),
+  \end{equation}
+  and equivalently $(1 + r(\gamma))^{-1} \le Z(S \setminus \{\gamma\}) / Z(S) \le (1 - r(\gamma))^{-1}$;
+  \item for every subset $A \subseteq S$,
+  \begin{equation}\label{eq:dob-subset}
+    \left(\prod_{\gamma \in A} (1 - r(\gamma))\right) Z(S \setminus A) \le Z(S) \le \left(\prod_{\gamma \in A} (1 + r(\gamma))\right) Z(S \setminus A).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+We proceed by strong induction on $|S|$. For $S = \emptyset$, $Z(\emptyset) = 1 > 0$. Assume (1)--(2) hold for all proper subsets of $S \subseteq U$, and fix $\gamma \in S$. Set $S_0 := S \setminus \{\gamma\}$, $B := \{\gamma' \in S_0 : \gamma' \not\sim \gamma\}$, and $S_{\Far} := S_0 \setminus B$. Every compatible configuration $I \subseteq S$ either omits $\gamma$ or contains $\gamma$ together with a compatible configuration in $S_{\Far}$, yielding the exact deletion identity
+\begin{equation}\label{eq:Z-deletion}
+  Z(S) = Z(S_0) + z(\gamma) Z(S_{\Far})
+\end{equation}
+(proved permutation-invariantly in Lean~4.36.0 as \lthm{polymerZ_perm_invariant} and \lthm{polymerZ_delete_any}). Applying the inductive lower bound~\eqref{eq:dob-one-step} step by step to delete the elements of $B$ from $S_0$ yields
+\[
+  \left(\prod_{\gamma' \in B} (1 - r(\gamma'))\right) Z(S_{\Far}) \le Z(S_0),
+\]
+with $Z(S_{\Far}) > 0$ and $Z(S_0) > 0$ by the induction hypothesis. Since $0 < 1 - r(\gamma') \le 1$ and $B \subseteq \{\gamma' \in U \setminus \{\gamma\} : \gamma' \not\sim \gamma\}$, the Dobrushin hypothesis~\eqref{eq:dobrushin-cond} implies $|z(\gamma)| \le r(\gamma) \prod_{\gamma' \in B} (1 - r(\gamma'))$. Multiplying by $Z(S_{\Far}) > 0$ gives
+\[
+  |z(\gamma)| Z(S_{\Far}) \le r(\gamma) \left(\prod_{\gamma' \in B} (1 - r(\gamma'))\right) Z(S_{\Far}) \le r(\gamma) Z(S_0).
+\]
+Substituting $-r(\gamma) Z(S_0) \le z(\gamma) Z(S_{\Far}) \le r(\gamma) Z(S_0)$ into~\eqref{eq:Z-deletion} gives~\eqref{eq:dob-one-step}. Since $1 - r(\gamma) > 0$ and $Z(S_0) > 0$, it follows immediately that $Z(S) \ge (1 - r(\gamma)) Z(S_0) > 0$. Telescoping~\eqref{eq:dob-one-step} over $A \subseteq S$ yields~\eqref{eq:dob-subset}. (Machine-checked in Lean~4.36.0 as \lthm{dobrushin_strict_pos_and_ratio}, \lthm{dobrushin_one_step_ratio_inv}, and \lthm{dobrushin_subset_deletion_ratio}.)
+\end{proof}
+
+\begin{proposition}[Zero-Loss Koteck\'y--Preiss to Dobrushin Reduction]\label{prop:kp-to-dob}
+Let $\mu : U \to F_{\ge 0}$ satisfy the rational product-form Koteck\'y--Preiss inequality
+\begin{equation}\label{eq:kp-prod-cond}
+  |z(\gamma)| \prod_{\substack{\gamma' \in U \\ \gamma' \not\sim \gamma}} \big(1 + \mu(\gamma')\big) \le \mu(\gamma) \qquad \forall \gamma \in U.
+\end{equation}
+Setting $r(\gamma) := \mu(\gamma)/(1 + \mu(\gamma)) \in [0,1)$ discharges~\eqref{eq:dobrushin-cond} with zero constant loss (Lean: \lthm{kp_implies_dobrushin_rational}). Over $\R$, the classical Koteck\'y--Preiss criterion $\sum_{\gamma' \not\sim \gamma} |z(\gamma')| e^{a(\gamma')} \le a(\gamma)$ implies~\eqref{eq:kp-prod-cond} with $\mu(\gamma) := |z(\gamma)| e^{a(\gamma)}$ via $1 + x \le e^x$.
+\end{proposition}
+\begin{proof}
+Since $1 - r(\gamma') = (1 + \mu(\gamma'))^{-1} > 0$ and $\gamma \not\sim \gamma$ reflexively,
+\[
+  |z(\gamma)| \prod_{\gamma' \not\sim \gamma,\, \gamma' \neq \gamma} (1 - r(\gamma'))^{-1}
+  = \frac{|z(\gamma)|}{1 + \mu(\gamma)} \prod_{\gamma' \not\sim \gamma} (1 + \mu(\gamma'))
+  \le \frac{\mu(\gamma)}{1 + \mu(\gamma)} = r(\gamma),
+\]
+which rearranges to~\eqref{eq:dobrushin-cond}. Over $\R$, setting $\mu(\gamma) = |z(\gamma)| e^{a(\gamma)}$ yields $\prod_{\gamma' \not\sim \gamma} (1 + \mu(\gamma')) \le \exp(\sum_{\gamma' \not\sim \gamma} \mu(\gamma')) \le e^{a(\gamma)}$, hence $|z(\gamma)| \prod_{\gamma' \not\sim \gamma}(1 + \mu(\gamma')) \le |z(\gamma)| e^{a(\gamma)} = \mu(\gamma)$.
+\end{proof}
+
+As an independent computational cross-check (Suite~2 of \texttt{src/exact\_verify.py}), we evaluated an explicit $3 \times 3$ periodic 2D torus polymer gas ($9$ plaquette polymers, closed degree $5$) with alternating \emph{signed} rational activities $z_i \in \{1/20, -1/25\}$ and Dobrushin weights $r_i = 1/10$. Exhaustively checking all $2^9 = 512$ subsets confirmed $Z(S) > 0$ universally ($\min Z = 529/625$, $\max Z = 5061/4000$, $Z_{\mathrm{full}} = 109597/100000$, $Z_{\Free} = 10241/10000$), verified all $2{,}304$ one-polymer two-sided Dobrushin ratios, and confirmed exact rational equality $E_{\mathrm{brute}} = E_{\mathrm{marked}} = 266173/219194$ between brute-force enumeration and~\eqref{eq:marked-cancellation}.
+
+\section{Uniform Koteck\'y--Preiss Pinned Cluster Tail Without Extra Tilt}\label{sec:kp-tail}
+
+We now connect Theorem~\ref{thm:dobrushin} to the absolute convergence of the Mayer--Ursell cluster expansion of $\log Z(\Gamma)$ and eliminate Version~1's unexplained $+1$ activity tilt.
+
+For any tuple $(\gamma_1, \dots, \gamma_n) \in \Gamma^n$, let $G(\gamma_1, \dots, \gamma_n)$ be the incompatibility graph on $\{1, \dots, n\}$ with an edge $\{i, j\}$ whenever $i \neq j$ and $\gamma_i \not\sim \gamma_j$. The Ursell function is
+\begin{equation}\label{eq:ursell}
+  \varphi^T(\gamma_1, \dots, \gamma_n) := \sum_{\substack{H \subseteq G(\gamma_1,\dots,\gamma_n) \\ H \text{ connected spanning}}} (-1)^{|E(H)|},
+\end{equation}
+with $\varphi^T(\gamma_1) = 1$ and $\varphi^T = 0$ if $G(\gamma_1,\dots,\gamma_n)$ is disconnected.
+
+\begin{definition}[Volume-Uniform Local KP Regime]\label{def:kp-regime}
+Fix $d \ge 2$ and positive parameters $t, \epsilon > 0$. A lattice gauge model with plaquette activity bound $|f_\beta(U_p)| \le \rho$ lies in the \emph{volume-uniform $(t,\epsilon)$-KP regime} if the single-plaquette pinned sum $S_{\KP}(t,\epsilon) := \sup_p \sum_{\gamma \ni p} |z(\gamma)| e^{(t+\epsilon)|\gamma|}$ satisfies the single scalar criterion
+\begin{equation}\label{eq:kp-scalar}
+  \Delta_{\mathrm{pl}}(d) \cdot S_{\KP}(t, \epsilon) = (8d - 11)\, S_{\KP}(t, \epsilon) \le t.
+\end{equation}
+\end{definition}
+
+\begin{lemma}[Sufficient Scalar Criterion via Catalan Animals]\label{lem:kp-scalar-suff}
+If $|z(\gamma)| \le \rho^{|\gamma|}$ for every polymer $\gamma$ and $u := \rho e^{t+\epsilon}$ satisfies
+\begin{equation}\label{eq:u-threshold}
+  u \le u_{\mathrm{thr}}(d, t) := \frac{t}{(8d - 11) + 4(8d - 12)t},
+\end{equation}
+then $4 D(d) u < 1$, $S_{\KP}(t,\epsilon) \le \frac{u}{1 - 4 D(d) u} \le \frac{t}{8d - 11}$, and~\eqref{eq:kp-scalar} holds uniformly in every volume $\Lambda_N$ and $B_N$ ($N \ge 3$). Consequently, for every polymer $\gamma \in \Gamma_\Lambda$,
+\begin{equation}\label{eq:kp-polymer-ineq}
+  \sum_{\gamma' \in \Gamma_\Lambda,\, \gamma' \not\sim \gamma} |z(\gamma')| e^{(t+\epsilon)|\gamma'|} \le |\gamma| (8d - 11) S_{\KP}(t,\epsilon) \le t |\gamma|.
+\end{equation}
+\end{lemma}
+\begin{proof}
+By Lemma~\ref{lem:animals}(2), $S_{\KP}(t,\epsilon) \le \sum_{m=1}^\infty (4D(d))^{m-1} u^m = \frac{u}{1 - 4D(d)u}$ provided $4D(d)u < 1$. The algebraic implication~\eqref{eq:u-threshold} $\implies 4D(d)u < 1$ and $(8d-11)\frac{u}{1 - 4D(d)u} \le t$ is machine-checked over arbitrary ordered fields in Lean~4.36.0 (\lthm{kp_scalar_criterion_iff}). Since any $\gamma' \not\sim \gamma$ contains a plaquette $q$ sharing an edge with some $p \in \gamma$ (at most $|\gamma| \cdot \Delta_{\mathrm{pl}}(d)$ choices for $q$), summing over $q$ yields~\eqref{eq:kp-polymer-ineq}.
+\end{proof}
+
+\begin{theorem}[Self-Contained Pinned Cluster Convergence and Tail Bound]\label{thm:pinned-cluster}
+Assume the volume-uniform $(t,\epsilon)$-KP regime~\eqref{eq:kp-scalar}. Let $\Gamma \subseteq \Gamma_\Lambda$ be any finite polymer set.
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item (Rooted tree-graph bound.) For every fixed root polymer $\gamma_1 \in \Gamma$,
+  \begin{equation}\label{eq:rooted-tree}
+    1 + \sum_{m=1}^\infty \frac{1}{m!} \sum_{(\gamma_2,\dots,\gamma_{m+1}) \in \Gamma^m} |\varphi^T(\gamma_1, \dots, \gamma_{m+1})| \prod_{j=2}^{m+1} |z(\gamma_j)| e^{\epsilon |\gamma_j|} \le e^{t |\gamma_1|}.
+  \end{equation}
+  \item (Exact logarithm identity.) $Z(\Gamma) > 0$, and the Mayer--Ursell series
+  \begin{equation}\label{eq:logZ-series}
+    \Phi(\Gamma) := \sum_{n=1}^\infty \frac{1}{n!} \sum_{(\gamma_1,\dots,\gamma_n) \in \Gamma^n} \varphi^T(\gamma_1, \dots, \gamma_n) \prod_{i=1}^n z(\gamma_i)
+  \end{equation}
+  converges absolutely and satisfies $Z(\Gamma) = \exp(\Phi(\Gamma))$.
+  \item (Pinned cluster sum and exponential tail---no extra $+1$ tilt.) For any finite edge set $S \subseteq E_\Lambda$, let $\Incomp_\Gamma(S) := \{\gamma \in \Gamma : E(\gamma) \cap S \neq \emptyset\}$ and define the pinned cluster sum $\Psi_\Gamma(S) := \Phi(\Gamma) - \Phi(\Gamma \setminus \Incomp_\Gamma(S))$. Then
+  \begin{equation}\label{eq:pinned-total}
+    \sum_{n=1}^\infty \frac{1}{n!} \sum_{\substack{(\gamma_1,\dots,\gamma_n) \in \Gamma^n \\ \{\gamma_1,\dots,\gamma_n\} \cap \Incomp_\Gamma(S) \neq \emptyset}} |\varphi^T(\gamma_1,\dots,\gamma_n)| \prod_{i=1}^n |z(\gamma_i)| e^{\epsilon |\gamma_i|} \le \sum_{\gamma \in \Incomp_\Gamma(S)} |z(\gamma)| e^{(t+\epsilon)|\gamma|}.
+  \end{equation}
+  In particular, restricting~\eqref{eq:pinned-total} to clusters of total plaquette size $\sum_{i=1}^n |\gamma_i| \ge q$ yields
+  \begin{equation}\label{eq:pinned-tail}
+    \sum_{n=1}^\infty \frac{1}{n!} \sum_{\substack{(\gamma_1,\dots,\gamma_n) \in \Gamma^n \\ \exists i,\, \gamma_i \in \Incomp_\Gamma(S),\; \sum_i |\gamma_i| \ge q}} |\varphi^T(\gamma_1,\dots,\gamma_n)| \prod_{i=1}^n |z(\gamma_i)| \le e^{-\epsilon q} \sum_{\gamma \in \Incomp_\Gamma(S)} |z(\gamma)| e^{(t+\epsilon)|\gamma|}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(1) By the Penrose tree-graph inequality~\cite{Penrose1967,Ueltschi2004},
+\[
+  |\varphi^T(\gamma_1,\dots,\gamma_{m+1})| \le \sum_{T \in \mathcal{T}_{m+1}} \prod_{\{i,j\} \in E(T)} \mathbf{1}_{\{\gamma_i \not\sim \gamma_j\}},
+\]
+where $\mathcal{T}_{m+1}$ is the set of labeled trees on $\{1,\dots,m+1\}$ rooted at $1$. Let $W_K(\gamma_1)$ be the corresponding weighted sum restricted to rooted trees of height $\le K$ (with $W_0(\gamma_1) = 1$). Decomposing a rooted tree of height $\le K+1$ into $r \ge 0$ unordered subtrees attached to the root yields the exact exponential tree recursion
+\[
+  W_{K+1}(\gamma_1) = \sum_{r=0}^\infty \frac{1}{r!} \left( \sum_{\gamma' \in \Gamma,\, \gamma' \not\sim \gamma_1} |z(\gamma')| e^{\epsilon |\gamma'|} W_K(\gamma') \right)^r = \exp\!\left( \sum_{\gamma' \not\sim \gamma_1} |z(\gamma')| e^{\epsilon |\gamma'|} W_K(\gamma') \right).
+\]
+Inducting on $K$: $W_0(\gamma) = 1 \le e^{t|\gamma|}$; if $W_K(\gamma) \le e^{t|\gamma|}$ for all $\gamma$, then by~\eqref{eq:kp-polymer-ineq} the exponent is at most $\sum_{\gamma' \not\sim \gamma_1} |z(\gamma')| e^{(t+\epsilon)|\gamma'|} \le t|\gamma_1|$, giving $W_{K+1}(\gamma_1) \le e^{t|\gamma_1|}$. Monotone convergence as $K \to \infty$ gives~\eqref{eq:rooted-tree}.
+
+(2) Consider the complex-activity scaling $z_\lambda(\gamma) := \lambda z(\gamma)$ for $|\lambda| \le 1$. Every $\lambda$ with $|\lambda| \le 1$ satisfies~\eqref{eq:kp-polymer-ineq}, so by Theorem~\ref{thm:dobrushin} and Proposition~\ref{prop:kp-to-dob} (whose proof extends verbatim to $\C$ by the reverse triangle inequality $|1 + w| \ge 1 - |w|$), $Z_\lambda(\Gamma) \neq 0$ throughout the closed unit disk $|\lambda| \le 1$, with $Z_0(\Gamma) = 1$ and $Z_1(\Gamma) = Z(\Gamma) > 0$. Because $\Gamma$ is finite, $\lambda \mapsto Z_\lambda(\Gamma)$ is a polynomial that does not vanish on an open disk $\{|\lambda| < 1 + \delta\}$ ($\delta > 0$). Hence $\lambda \mapsto \log Z_\lambda(\Gamma)$ admits a unique holomorphic branch on the simply connected disk $\{|\lambda| < 1 + \delta\}$ normalized by $\log Z_0(\Gamma) = 0$; since $Z_\lambda(\Gamma) > 0$ for all real $\lambda \in [0, 1]$, this branch agrees with the real logarithm $\ln Z(\Gamma)$ at $\lambda = 1$, and its Taylor coefficients at $\lambda = 0$ are precisely the Ursell sums~\eqref{eq:ursell}~\cite{KoteckyPreiss1986}. By~(1), the power series $\Phi_\lambda(\Gamma)$ converges absolutely at $\lambda = 1$, hence $Z(\Gamma) = \exp(\Phi(\Gamma))$ by identity of analytic functions.
+
+(3) Bound the indicator $\mathbf{1}_{\{\exists i,\, \gamma_i \in \Incomp_\Gamma(S)\}} \le \sum_{i=1}^n \mathbf{1}_{\{\gamma_i \in \Incomp_\Gamma(S)\}}$. By permutation symmetry of $\varphi^T(\gamma_1,\dots,\gamma_n)$, all $n$ terms contribute identically, producing the exact factorial cancellation
+\[
+  \frac{n}{n!} = \frac{1}{(n-1)!} = \frac{1}{m!} \qquad (m := n - 1 \ge 0).
+\]
+No residual cardinality factor remains, eliminating Version~1's unexplained $+1$ tilt completely. Applying~\eqref{eq:rooted-tree} to the inner sum over $(\gamma_2, \dots, \gamma_{m+1})$ immediately gives~\eqref{eq:pinned-total}. Finally, when $\sum_{i=1}^n |\gamma_i| \ge q$, $1 \le e^{-\epsilon q} e^{\epsilon \sum_i |\gamma_i|}$, giving~\eqref{eq:pinned-tail}.
+\end{proof}
+
+\begin{corollary}[Marked-Sector Ratio and Weighted Marked Sum Bounds]\label{cor:marked-bounds}
+Under~\eqref{eq:kp-scalar} and~\eqref{eq:u-threshold}, for any local observable $O$ on $\Lambda \in \{\Lambda_N, B_N\}$ ($N \ge 3$) and any marked plaquette set $P_0 \in \Mark_\Lambda(S_O)$, set $R_\Lambda(S_O, P_0) := Z(\Gamma_\Lambda^{\Far}(S_O, P_0)) / Z(\Gamma_\Lambda) = \exp(-\Psi_{\Gamma_\Lambda}(S_O \cup E(P_0)))$. Then:
+\begin{align}
+  \big|\Psi_{\Gamma_\Lambda}(S_O \cup E(P_0))\big| &\le \frac{2(d-1)t}{8d-11}|S_O| + t|P_0|, \label{eq:psi-bound}\\
+  \big|R_\Lambda(S_O, P_0)\big| &\le \exp\!\left(\frac{2(d-1)t}{8d-11}|S_O| + t|P_0|\right), \label{eq:R-bound}\\
+  \sum_{P_0 \in \Mark_\Lambda(S_O)} |\alpha_\Lambda(O, P_0)| \, \exp\!\left(\frac{2(d-1)t}{8d-11}|S_O| + (t+\epsilon)|P_0|\right) &\le M_O := \|O\|_\infty \exp\!\left(\frac{4(d-1)t}{8d-11}|S_O|\right), \label{eq:MO-bound}
+\end{align}
+and in particular $\sum_{P_0 \in \Mark_\Lambda(S_O)} |\alpha_\Lambda(O,P_0)|\,|R_\Lambda(S_O,P_0)|\,e^{\epsilon|P_0|} \le M_O$.
+\end{corollary}
+\begin{proof}
+Every polymer $\gamma \in \Incomp_{\Gamma_\Lambda}(S_O \cup E(P_0))$ either contains one of the at most $2(d-1)|S_O|$ plaquettes incident to $S_O$, or shares an edge with some $p \in P_0$ (at most $(8d-11)|P_0|$ plaquettes). Summing~\eqref{eq:pinned-total} at $\epsilon \ge 0$ and applying~\eqref{eq:kp-scalar} yields~\eqref{eq:psi-bound}, and $|e^z| \le e^{|z|}$ gives~\eqref{eq:R-bound}. For~\eqref{eq:MO-bound}, let $\mathcal{B}(S_O) = \{p_1, \dots, p_B\}$ ($B \le 2(d-1)|S_O|$) be the plaquettes touching $S_O$. Assigning each connected component of $P_0 \in \Mark_\Lambda(S_O)$ to its smallest-index plaquette in $\mathcal{B}(S_O)$ injects $\Mark_\Lambda(S_O)$ into tuples $(C_1, \dots, C_B)$ where each $C_i$ is either $\emptyset$ or a rooted plaquette animal containing $p_i$. Since $|\alpha_\Lambda(O,P_0)| \le \|O\|_\infty \rho^{|P_0|}$ and $u = \rho e^{t+\epsilon}$ satisfies $\frac{u}{1 - 4D(d)u} \le \frac{t}{8d-11}$ by Lemma~\ref{lem:kp-scalar-suff},
+\begin{align*}
+  \sum_{P_0 \in \Mark_\Lambda(S_O)} u^{|P_0|}
+  &\le \left(1 + \sum_{m=1}^\infty (4D(d))^{m-1} u^m\right)^B \\
+  &\le \left(1 + \frac{t}{8d-11}\right)^{2(d-1)|S_O|} \le \exp\!\left(\frac{2(d-1)t}{8d-11}|S_O|\right).
+\end{align*}
+Multiplying by $\|O\|_\infty \exp\big(\frac{2(d-1)t}{8d-11}|S_O|\big)$ from~\eqref{eq:R-bound} yields~\eqref{eq:MO-bound}.
+\end{proof}
+
+\section{Complete-Sequence Thermodynamic Limit, \texorpdfstring{$\Z^d$}{Zd} Invariance, and Full-Sequence Free-Boundary Uniqueness}\label{sec:thermo-limit}
+
+\begin{theorem}[Explicit Volume-Uniform Comparison Modulus $\Delta_O(q)$]\label{thm:cauchy-modulus}
+Assume $|f_\beta(U_p)| \le \rho$ and~\eqref{eq:u-threshold} with $d \ge 2$ and $t, \epsilon > 0$. Let $O = (S_O, F_O)$ be a signed-coordinate local observable with bounding radius $R = R(S_O)$, and fix any cutoff $q \ge 1$. For any two volumes $\Lambda_1, \Lambda_2 \in \{\Lambda_N, B_N : N \ge 2R + 4q + 5\}$,
+\begin{equation}\label{eq:delta-O}
+  \big|E_{\Lambda_1}(O) - E_{\Lambda_2}(O)\big| \le \Delta_O(q) := 2\left(1 + \frac{2(d-1)t}{8d-11}|S_O| + \frac{t}{\epsilon}\right) \|O\|_\infty \exp\!\left(\frac{4(d-1)t}{8d-11}|S_O|\right) e^{-\epsilon q}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+For every $N \ge 2R + 4q + 5$, Lemma~\ref{lem:free-box-bijection} and the coordinate inequality $\ell(N) = \lfloor(N-1)/2\rfloor \ge R + 2q + 2$ (Lean: \texttt{box\_seam\_separation}) guarantee that every plaquette reachable from $S_O$ in at most $2q$ edge-sharing steps lies strictly inside the interior of $B_N$, with identical edge-sharing graph and identical Haar integrals in both $\Lambda_N$ and $B_N$. Split~\eqref{eq:marked-cancellation} at $|P_0| < q$ versus $|P_0| \ge q$:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \emph{Outer marked tail ($|P_0| \ge q$):} By~\eqref{eq:MO-bound}, the sum of $|\alpha_\Lambda(O,P_0) R_\Lambda(S_O,P_0)|$ over $|P_0| \ge q$ is at most $e^{-\epsilon q} M_O$ in each volume, contributing at most $2 e^{-\epsilon q} M_O$ across $\Lambda_1, \Lambda_2$.
+  \item \emph{Small marked layer ($|P_0| < q$):} Every such $P_0$ lies strictly within the common window $W_{2q}(S_O)$, so $\Mark_{\Lambda_1}^{<q}(S_O) = \Mark_{\Lambda_2}^{<q}(S_O)$ and $\alpha_{\Lambda_1}(O,P_0) = \alpha_{\Lambda_2}(O,P_0)$ identically. Moreover, every cluster $(\gamma_1,\dots,\gamma_n)$ touching $S_0 := S_O \cup E(P_0)$ of total size $\sum_{i=1}^n |\gamma_i| < q$ stays inside $W_{2q}(S_O)$ and cancels identically between $\Psi_{\Gamma_{\Lambda_1}}(S_0)$ and $\Psi_{\Gamma_{\Lambda_2}}(S_0)$. Only clusters with $\sum_{i=1}^n |\gamma_i| \ge q$ survive. Applying $|e^a - e^b| \le e^{\max(|a|,|b|)} |a - b|$ with~\eqref{eq:psi-bound} and~\eqref{eq:pinned-tail} gives
+  \[
+    \big|R_{\Lambda_1}(S_O,P_0) - R_{\Lambda_2}(S_O,P_0)\big| \le \exp\!\left(\frac{2(d-1)t}{8d-11}|S_O| + t|P_0|\right) \cdot 2 e^{-\epsilon q}\left(\frac{2(d-1)t}{8d-11}|S_O| + t|P_0|\right).
+  \]
+  Using the elementary bound $t |P_0| \le (t/\epsilon) e^{\epsilon |P_0|}$ and summing over $|P_0| < q$ via~\eqref{eq:MO-bound} bounds the small-layer difference by $2 e^{-\epsilon q}\big(\frac{2(d-1)t}{8d-11}|S_O| + \frac{t}{\epsilon}\big) M_O$.
+\end{enumerate}
+Adding the two bounds produces~\eqref{eq:delta-O}.
+\end{proof}
+
+\begin{theorem}[Complete-Sequence Infinite Local Gibbs State and Full-Sequence Free-Boundary Equality]\label{thm:main-state}
+Assume~\eqref{eq:u-threshold} with $d \ge 2$ and $t, \epsilon > 0$.
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \emph{Complete periodic Cauchy convergence:} For every signed-coordinate local observable $O$, the complete sequence $(E_{\Lambda_N}^{\Per}(O))_{N \ge 3}$ is Cauchy in $\R$ with explicit modulus $\Delta_O(q) \to 0$ as $q \to \infty$, hence converges to a unique real limit $\omega_\infty(O) := \lim_{N \to \infty} E_{\Lambda_N}^{\Per}(O)$.
+  \item \emph{State axioms and genuine $\Z^d$ translation group invariance:} The functional $\omega_\infty$ is real-linear, positive ($O \ge 0 \implies \omega_\infty(O) \ge 0$), normalized ($\omega_\infty(1) = 1$), and satisfies $\omega_\infty(\tau_z O) = \omega_\infty(O)$ for every $z \in \Z^d$ (including all negative shifts and inverses).
+  \item \emph{Full-sequence centered free-boundary convergence (all parities of $N$):} Define the explicit cutoff $q_R(N) := \lfloor (\lfloor (N-1)/2 \rfloor - R(S_O) - 2)/2 \rfloor$. For \emph{every} integer side length $N \ge 2R(S_O) + 9$ (both even and odd),
+  \begin{equation}\label{eq:per-vs-free}
+    \big|E_{\Lambda_N}^{\Per}(O) - E_{B_N}^{\Free}(O)\big| \le \Delta_O\big(q_R(N)\big),
+  \end{equation}
+  and the complete sequence $(E_{B_N}^{\Free}(O))_{N \ge 2R(S_O)+9}$ converges to the exact same limit $\omega_\infty(O)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(1) Since $\epsilon > 0$, $e^{-\epsilon} < 1$, so $\Delta_O(q) \to 0$ as $q \to \infty$ (Lean: \lthm{geometric_modulus_vanish}). Given $\delta > 0$, choose $q \ge 1$ with $\Delta_O(q) \le \delta$; by Theorem~\ref{thm:cauchy-modulus}, $|E_{\Lambda_N}^{\Per}(O) - E_{\Lambda_M}^{\Per}(O)| \le \delta$ for all $N, M \ge 2R(S_O) + 4q + 5$. Completeness of $\R$ gives $\omega_\infty(O)$.
+(2) On $\Lambda_N$, $x \mapsto (x + z) \bmod N$ is a measure- and action-preserving bijection for every $z \in \Z^d$ and every $N \ge 3$, so $E_{\Lambda_N}^{\Per}(\tau_z O) = E_{\Lambda_N}^{\Per}(O)$ literally; linearity, positivity, normalization, and $\Z^d$ invariance then pass to $\omega_\infty$ by uniqueness of limits (Lean: \lthm{tendsTo_unique_and_state_axioms}).
+(3) For every $N \ge 2R(S_O) + 9$, $q := q_R(N) \ge 1$ satisfies $2R(S_O) + 4q + 5 \le N$, so Theorem~\ref{thm:cauchy-modulus} applied to $\Lambda_1 = \Lambda_N$ and $\Lambda_2 = B_N$ yields~\eqref{eq:per-vs-free}. Because $q_R(N) \ge q_0$ for all $N \ge 2R(S_O) + 4q_0 + 5$ across \emph{both} even and odd $N$ (Lean: \lthm{box_seam_separation}), squeezing yields $\lim_{N \to \infty} E_{B_N}^{\Free}(O) = \omega_\infty(O)$ (Lean: \lthm{full_sequence_free_boundary_limit}).
+\end{proof}
+
+\section{General Local Exponential Clustering and Instantiated Two-Plaquette Correlations}\label{sec:clustering}
+
+Version~1 stated only an uninstantiated bridge for two-plaquette truncated correlations. Using Corollary~\ref{cor:marked-bounds} and Theorem~\ref{thm:pinned-cluster}, we prove exponential clustering for arbitrary separated local observables and instantiate it explicitly on two translated Wilson plaquettes.
+
+\begin{theorem}[Infinite-Volume Exponential Decay of Truncated Correlations]\label{thm:clustering}
+Assume~\eqref{eq:u-threshold} with $d \ge 2$ and $t, \epsilon > 0$. Let $O_1 = (S_1, F_1)$ and $O_2 = (S_2, F_2)$ be two signed-coordinate local observables such that every connected edge-sharing plaquette chain touching both $S_1$ and $S_2$ has at least $L \ge 3$ plaquettes, and set $k := \lfloor L/3 \rfloor \ge 1$. Then
+\begin{equation}\label{eq:general-clustering}
+  \big|\omega_\infty(O_1 O_2) - \omega_\infty(O_1)\omega_\infty(O_2)\big| \le \left(3 + \frac{2(d-1)t}{8d-11}\min(|S_1|,|S_2|) + \frac{t}{\epsilon}\right) M_{O_1} M_{O_2}\, e^{-\epsilon k}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Let $R := \max(R(S_1), R(S_2))$, and fix any periodic extent $N \ge 2R + 2L + 5$ so $S_1 \cup S_2$ and all plaquette sets of size $\le L$ touching them embed without wraparound. Expand $E_{\Lambda_N}(O_1 O_2)$ and $E_{\Lambda_N}(O_1) E_{\Lambda_N}(O_2)$ via~\eqref{eq:marked-cancellation}:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item In $E_{\Lambda_N}(O_1 O_2)$, every marked set $P \in \Mark_{\Lambda_N}(S_1 \cup S_2)$ either splits disjointly as $P = P_1 \sqcup P_2$ with $P_j \in \Mark_{\Lambda_N}(S_j)$ and $|P_1| < k$, $|P_2| < k$, or else satisfies $|P| \ge k$ (because any component touching both $S_1$ and $S_2$ already has size $\ge L \ge 3k \ge k$). By~\eqref{eq:MO-bound} and $M_{O_1 O_2} \le M_{O_1} M_{O_2}$, all remaining terms with $|P| \ge k$ sum to at most $e^{-\epsilon k} M_{O_1} M_{O_2}$.
+  \item In $E_{\Lambda_N}(O_1) E_{\Lambda_N}(O_2)$, terms with $|P_1| \ge k$ or $|P_2| \ge k$ contribute at most $2 e^{-\epsilon k} M_{O_1} M_{O_2}$ by~\eqref{eq:MO-bound}.
+  \item For every matched small pair $(P_1, P_2)$ with $|P_1|, |P_2| < k$, the sets $S_{1,0} := S_1 \cup E(P_1)$ and $S_{2,0} := S_2 \cup E(P_2)$ are edge-disjoint and separated by plaquette distance at least $L - |P_1| - |P_2| > L - 2k \ge k$. Thus $\alpha_{\Lambda_N}(O_1 O_2, P_1 \cup P_2) = \alpha_{\Lambda_N}(O_1, P_1)\alpha_{\Lambda_N}(O_2, P_2)$ literally. By inclusion--exclusion on the pinned cluster sums,
+  \[
+    \Psi_{\Lambda_N}(S_{1,0}) + \Psi_{\Lambda_N}(S_{2,0}) - \Psi_{\Lambda_N}(S_{1,0} \cup S_{2,0}) = \Psi_{\Lambda_N}^{\mathrm{both}}(S_{1,0}, S_{2,0}),
+  \]
+  which sums exclusively over clusters $(\gamma_1,\dots,\gamma_n)$ touching \emph{both} $S_{1,0}$ and $S_{2,0}$. Every such cluster has total plaquette count $\sum_i |\gamma_i| \ge k$. Assuming without loss of generality $|S_1| \le |S_2|$, set $B_j := \frac{2(d-1)t}{8d-11}|S_j| + t|P_j|$ ($j=1,2$). Theorem~\ref{thm:pinned-cluster}(3) bounds $|\Psi_{\Lambda_N}^{\mathrm{both}}| \le e^{-\epsilon k} B_1$. Moreover, applying Corollary~\ref{cor:marked-bounds}\eqref{eq:psi-bound} directly to $S_{1,0} \cup S_{2,0}$ (with $|S_1 \cup S_2| \le |S_1| + |S_2|$ and $|P_1 \cup P_2| = |P_1| + |P_2|$) gives $|\Psi_{\Lambda_N}(S_{1,0} \cup S_{2,0})| \le B_1 + B_2$, while the triangle inequality on~\eqref{eq:psi-bound} for $S_{1,0}$ and $S_{2,0}$ separately gives $|\Psi_{\Lambda_N}(S_{1,0}) + \Psi_{\Lambda_N}(S_{2,0})| \le B_1 + B_2$. Applying $|e^a - e^b| \le e^{\max(|a|,|b|)}|a-b|$ and $t|P_1| \le (t/\epsilon) e^{\epsilon |P_1|}$ and summing over $|P_1|, |P_2| < k$ via~\eqref{eq:MO-bound} bounds the matched-layer difference by $e^{-\epsilon k}\big(\frac{2(d-1)t}{8d-11}|S_1| + \frac{t}{\epsilon}\big) M_{O_1} M_{O_2}$.
+\end{enumerate}
+Summing the three pieces gives the uniform finite-volume bound for all $N \ge 2R + 2L + 5$, which transfers unchanged to $\omega_\infty$ as $N \to \infty$ (Lean: \lthm{truncated_correlation_limit_transfer}).
+\end{proof}
+
+\begin{corollary}[Instantiated Separated Two-Plaquette Wilson Clustering]\label{cor:two-plaquette}
+Let $p_0 = (0; 0,1)$ and $p_z = \tau_z p_0 = (z; 0,1)$ with $\|z\|_\infty \ge 4$, and set $O_1(U) := s(U_{p_0})$, $O_2(U) := s(U_{p_z})$ (so $|S_1| = |S_2| = 4$ and $\|O_1\|_\infty = \|O_2\|_\infty = M_s$). By Lemma~\ref{lem:animals}(1), every bridging chain has $L \ge \|z\|_\infty - 1 \ge 3$, so~\eqref{eq:general-clustering} holds unconditionally with $k = \lfloor(\|z\|_\infty - 1)/3\rfloor \ge 1$.
+\end{corollary}
+
+\section{Universal Real-Coupling \texorpdfstring{$\mathrm{SU}(2)$}{SU(2)} Non-Vacuity Certificates (\texorpdfstring{$d = 2, 3, 4$}{d = 2, 3, 4})}\label{sec:su2}
+
+To certify that the volume-uniform KP regime is genuinely inhabited away from the trivial free point $\beta = 0$, we instantiate $G = \SU(2)$ in the fundamental $2\times 2$ representation, parametrized by unit quaternions $U = a_0 I + i(a_1\sigma_1 + a_2\sigma_2 + a_3\sigma_3)$ with $a_0^2 + a_1^2 + a_2^2 + a_3^2 = 1$ and $s(U) = \RePart\,\tr(U) = 2 a_0 \in [-2, 2]$.
+
+\begin{theorem}[Explicit Non-Vacuous $\SU(2)$ Strong-Coupling Intervals for All Real $\beta$]\label{thm:su2-intervals}
+Fix $t = \epsilon = 1/4$. For $G = \SU(2)$ with Haar probability measure $\mu$ and Wilson plaquette energy $s(U) = \RePart\,\tr(U)$:
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item (Nonconstancy and Haar moments.) $|s(U)| \le 2$ for all $U \in \SU(2)$, $s(I) = 2 \neq -2 = s(-I)$, so $\beta s(U)$ is strictly nonconstant for every real $\beta \neq 0$ (Lean: \lthm{su2_wilson_energy_nonconstant}). Under Haar measure, $\int_{\SU(2)} s(U)^{2k}\, d\mu(U) = C_k$ (exact Catalan numbers $1, 1, 2, 5, 14, \dots$) and all odd moments vanish.
+  \item (Elementary rational exponential bounds.) For every real $\beta$ with $|\beta| < 1$,
+  \[
+    |f_\beta(U)| = \big|e^{\beta s(U)} - 1\big| \le e^{2|\beta|} - 1 = \sum_{k=1}^\infty \frac{(2|\beta|)^k}{k!} \le \sum_{k=1}^\infty 2|\beta| \cdot |\beta|^{k-1} = \frac{2|\beta|}{1 - |\beta|} =: \rho(\beta).
+  \]
+  Moreover, $e^{1/2} \le 1 + \frac{1}{2} + \frac{1}{8} + \frac{1}{48} + \frac{1}{384} + \frac{1/3840}{1 - 1/12} = \frac{11607}{7040} < \frac{33}{20} < \frac{17}{10}$ (Lean: \lthm{rational_exp_half_upper}), and $e^{1/4} > 1 + \frac{1}{4} = \frac{5}{4}$ implies $e^{-1/4} < \frac{4}{5}$.
+  \item (Certified real coupling intervals.) For \emph{every real} $\beta \in \R$ in the punctured intervals
+  \begin{equation}\label{eq:su2-betas}
+    0 < |\beta| \le \frac{1}{125} \;\;(d=2), \qquad
+    0 < |\beta| \le \frac{1}{350} \;\;(d=3), \qquad
+    0 < |\beta| \le \frac{1}{600} \;\;(d=4),
+  \end{equation}
+  the scalar KP criterion~\eqref{eq:u-threshold} holds with strict positive margin: $\rho(\beta)\cdot \frac{17}{10} \le u_{\mathrm{thr}}(d, \frac{1}{4}) = \frac{1}{4(16d - 23)}$ (Lean: \lthm{su2_d2_kp_certificate}, \lthm{su2_d3_kp_certificate}, \lthm{su2_d4_kp_certificate} over arbitrary linearly ordered fields $F$, hence literally for all $\beta \in \R$). Consequently, Theorems~\ref{thm:main-state} and~\ref{thm:clustering} and Corollary~\ref{cor:two-plaquette} hold unconditionally throughout~\eqref{eq:su2-betas}.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+At $t = \frac{1}{4}$, $u_{\mathrm{thr}}(d, \frac{1}{4}) = \frac{1/4}{(8d-11)+(8d-12)} = \frac{1}{4(16d-23)}$, giving $1/36$ ($d=2$), $1/100$ ($d=3$), and $1/164$ ($d=4$). The inequality $\frac{2|\beta|}{1-|\beta|} \cdot \frac{17}{10} \le \frac{1}{4(16d-23)}$ simplifies to $(136(16d-23) + 10)|\beta| \le 10$, i.e., $1234|\beta| \le 10$ ($d=2$, satisfied on $|\beta| \le 1/125$ since $1234 < 1250$), $3410|\beta| \le 10$ ($d=3$, satisfied on $|\beta| \le 1/350$ since $3410 < 3500$), and $5586|\beta| \le 10$ ($d=4$, satisfied on $|\beta| \le 1/600$ since $5586 < 6000$). Every rational certificate is summarized in Table~\ref{tab:su2-certs} and Figure~\ref{fig:domains}.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Exact zero-float rational $\SU(2)$ KP non-vacuity certificates at $t = \epsilon = 1/4$ ($e^{1/2} < 17/10$, $e^{-1/4} < 4/5$) and explicit single-plaquette ($|S_O|=4$, $\|O\|_\infty=2$) Cauchy and two-plaquette clustering constants verified in \texttt{src/exact\_verify.py} (Suites~3--4).}
+\label{tab:su2-certs}
+\small
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$d$ & $\beta_{\max}(d)$ & $u_{\mathrm{thr}}(d,\frac{1}{4})$ & $\rho(\beta_{\max})$ & $\Delta_{\mathrm{pl}} S_{\KP}$ & Margin $\frac{1}{4} - \Delta_{\mathrm{pl}} S_{\KP}$ & Gain vs.\ v1 \\
+\midrule
+2 & $1/125$ ($8.00 \times 10^{-3}$) & $1/36$  & $1/62$  & $85/348$  & $1/174$   & $800\times$ \\
+3 & $1/350$ ($2.86 \times 10^{-3}$) & $1/100$ & $2/349$ & $221/929$ & $45/3716$ & new \\
+4 & $1/600$ ($1.67 \times 10^{-3}$) & $1/164$ & $2/599$ & $119/545$ & $69/2180$ & $1{,}667\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_kp_domains_and_animals.pdf}
+\caption{(a) Exact rooted plaquette-animal counts $A_d(m)$ on $\Z^2$ ($1, 4, 18, 76$) and $\Z^4$ ($1, 20, 458$) compared against the Catalan bound $C_{m-1} D(d)^{m-1}$, the Version~2 elementary power bound $(4D(d))^{m-1}$ ($16^{m-1}$, $80^{m-1}$), and Version~1's unoptimized bound ($4225^{m-1}$ in $d=4$). (b) Certified non-vacuous $\SU(2)$ strong-coupling intervals $\beta_{\max}(d)$ for $d=2, 3, 4$, expanding Version~1's witnesses by $800\times$ ($d=2$) and $1{,}667\times$ ($d=4$).}
+\label{fig:domains}
+\end{figure}
+
+Using the exact rational Taylor upper bound for $\exp(\frac{4(d-1)t}{8d-11}|S_O|)$ (exponents $4/5$ in $d=2$ and $4/7$ in $d=4$) and $e^{-1/4} < 4/5$, Suite~4 of \texttt{src/exact\_verify.py} certifies the quantitative single-plaquette ($|S_O|=4$, $\|O\|_\infty=2$) Cauchy and two-plaquette clustering bounds in Table~\ref{tab:quant-bounds} and Figure~\ref{fig:decay}. As a direct analytic cross-check in $d=2$ with free boundary conditions (where maximal-tree gauge fixing decouples all plaquettes), SymPy exact rational series expansion from the Catalan Haar moments yields $E_{B_N}^{\Free}(s(U_p)) = \beta - \frac{1}{6}\beta^3 + \frac{1}{24}\beta^5 - \frac{1}{90}\beta^7 + O(\beta^9)$, matching $2 I_2(2\beta)/I_1(2\beta)$.
+
+\begin{table}[t]
+\centering
+\caption{Exact certified rational upper bounds (and decimal equivalents) for a single Wilson plaquette observable $O(U) = \RePart\,\tr(U_{p_0})$ ($|S_O|=4$, $\|O\|_\infty=2$) at $t = \epsilon = 1/4$, $\lambda = 4/5 > e^{-1/4}$.}
+\label{tab:quant-bounds}
+\footnotesize
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$d$ & $M_O$ upper & $\Delta_{p_0}(q)$ prefactor & $\Delta_{p_0}(20)$ & $\Delta_{p_0}(40)$ & $C_{2\mathrm{pl}}(d)$ prefactor \\
+\midrule
+2 & $\frac{19403942}{4359375} \approx 4.4511$ & $\frac{155231536}{7265625} \approx 21.365$ & $< 0.24633$ & $< 2.840 \times 10^{-3}$ & $\frac{8283285233066008}{95020751953125} \approx 87.173$ \\
+4 & $\frac{120535094}{34034175} \approx 3.5416$ & $\frac{3857123008}{238239225} \approx 16.190$ & $< 0.18667$ & $< 2.153 \times 10^{-3}$ & $\frac{29057417771177672}{540551698367625} \approx 53.755$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_cauchy_and_correlations.pdf}
+\caption{(a) Certified full-sequence Cauchy and periodic-versus-free error modulus $\Delta_{p_0}(q)$ for a single $\SU(2)$ Wilson plaquette in $d=2$ and $d=4$ (valid for all even and odd box extents $N \ge 2R + 4q + 5$), dropping below $10^{-2}$ by $q=40$. (b) Instantiated infinite-volume two-plaquette truncated correlation upper bound $C_{2\mathrm{pl}}(d)\,(4/5)^k$ vs.\ separation index $k = \lfloor(\|z\|_\infty - 1)/3\rfloor$.}
+\label{fig:decay}
+\end{figure}
+
+\section{Formal Verification Architecture, Exact Boundary, and Reproducibility}\label{sec:verification}
+
+All code, proofs, tests, exact certificate data, and LaTeX sources are archived publicly under the MIT license at \url{https://github.com/lluiseriksson/lattice-gauge-gibbs-thermolimit-v2}. Unlike Version~1's unprinted 8{,}460-job external Mathlib repository, Version~2 compiles in seconds using \emph{standalone zero-Mathlib Lean~4.36.0} (\texttt{Init.Grind.Ring} and \texttt{Init.Grind.Ordered} only) with strict compiler flags \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero warnings, zero \texttt{native\_decide}, and an explicit \texttt{lean/AuditAxioms.lean} script verifying that all 37 main theorems depend exclusively on the standard axioms \texttt{[propext, Classical.choice, Quot.sound]} (with two decidable arithmetic theorems depending on zero axioms).
+
+\begin{table}[t]
+\centering
+\caption{Exact formalization boundary for Version~2 of \texttt{ARR-2026-5SGNYDASRB9V9VF9}. Every claim is tagged by its exact verification layer.}
+\label{tab:boundary}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Mathematical Component & Verification Layer & Exact Artifact / Audit Anchor \\
+\midrule
+Ordered-field Bernoulli \& geom.\ sums & Lean~4.36.0 (zero-Mathlib) & \lthm{LatticeGibbsCore.lean} (Thms.~1--4) \\
+Plaquette degrees ($d \ge 2$, $N \ge 3$ vs.\ $N=2$) & Lean~4.36.0 + Python Suite~1 & \lthm{plaquetteClosedDegree_eq}, \lthm{torus_opposite_edge_distinct_iff} \\
+Free-box bijection, seam sep.\ (all $N$) & Lean~4.36.0 + Python Suite~1 & \lthm{box_card_eq_N}, \lthm{box_injective_mod_N}, \lthm{box_seam_separation} \\
+$\Z^d$ group action, injectivity, chain dist. & Lean~4.36.0 & \lthm{window_injective_diam}, \lthm{zd_translation_group_laws}, \lthm{separated_plaquette_chain_lower_bound} \\
+Catalan bound $C_k \le 4^k$ \& animal bound & Lean~4.36.0 + Python Suite~1 & \lthm{catalan_le_four_pow}, \lthm{plaquette_animal_bound_le_pow} \\
+Finite $Z(S)$, permutation inv., deletion & Lean~4.36.0 + Python Suite~2 & \lthm{polymerZ_eq_sum_compatible}, \lthm{polymerZ_perm_invariant}, \lthm{polymerZ_delete_any} \\
+Marked cancellation (no bulk oracle) & Lean~4.36.0 + Python Suite~2 & \lthm{gibbs_marked_cancellation}; $E_{\mathrm{brute}} = E_{\mathrm{marked}} = \frac{266173}{219194}$ \\
+Dobrushin $Z(S) > 0$, ratios, KP reduction & Lean~4.36.0 + Python Suite~2 & \lthm{dobrushin_strict_pos_and_ratio}, \lthm{kp_implies_dobrushin_rational} \\
+$\SU(2)$ real-$\beta$ intervals ($d=2,3,4$), $s \neq \text{const}$ & Lean~4.36.0 + Python Suite~3 & \lthm{su2_d2_kp_certificate}, \lthm{su2_d3_kp_certificate}, \lthm{su2_d4_kp_certificate}, \lthm{su2_wilson_energy_nonconstant} \\
+Limit axioms, full-seq.\ free box, clustering & Lean~4.36.0 + Python Suite~4 & \lthm{tendsTo_unique_and_state_axioms}, \lthm{full_sequence_free_boundary_limit}, \lthm{truncated_correlation_limit_transfer} \\
+Haar Fubini, Penrose $\log Z = \Phi$, $\R$-compl. & Self-contained analytic proofs & Sections~\ref{sec:polymers}--\ref{sec:thermo-limit} (classical real/complex analysis~\cite{Penrose1967,KoteckyPreiss1986,Ueltschi2004}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Reproduction Commands}\label{sec:repro}
+Independent verification reproduces all 37 Lean~4.36.0 theorems, the AST zero-float audit, all 4 exact rational suites, and all 6 \texttt{pytest} checks via:
+{\footnotesize
+\begin{verbatim}
+cd lean
+lean -DwarningAsError=true -o LatticeGibbsCore.olean LatticeGibbsCore.lean
+LEAN_PATH=. lean -DwarningAsError=true -o LatticeGibbsThermlimit.olean \
+  LatticeGibbsThermlimit.lean
+LEAN_PATH=. lean -DwarningAsError=true AuditAxioms.lean
+cd ..
+python src/ast_zero_float_audit.py && python src/exact_verify.py && pytest -W error -v
+\end{verbatim}
+}
+
+\section{Conclusion}\label{sec:conclusion}
+
+We have delivered a self-contained, transparent, and machine-checked thermodynamic limit for local lattice gauge Gibbs states in the strong-coupling Koteck\'y--Preiss regime across all dimensions $d \ge 2$, resolving every technical and verifiability objection raised against Version~1 of \texttt{ARR-2026-5SGNYDASRB9V9VF9}. By proving strict partition-function positivity $Z(S) > 0$ purely algebraically via Dobrushin induction, eliminating the unexplained $+1$ activity tilt through exact rooted factorial cancellation, establishing full-sequence centered free-boundary convergence across all integer box sizes $N$, instantiating explicit two-plaquette exponential clustering, and certifying real-coupling $\SU(2)$ non-vacuity intervals $800\times$--$1{,}667\times$ wider than Version~1 in standalone zero-Mathlib Lean~4.36.0 and zero-float Python/SymPy, the complete fixed-lattice pipeline is now independently auditable from first principles.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
